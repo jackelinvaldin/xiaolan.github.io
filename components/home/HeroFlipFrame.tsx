@@ -23,10 +23,9 @@ function FramePicture({ alt, desktopSrc, mobileSrc, eager = false }: FramePictur
       getImageProps({
         src: desktopSrc,
         alt,
-        width: 3072,
-        height: 3840,
+        width: 640,
+        height: 800,
         sizes: "(max-width: 768px) 72vw, 320px",
-        unoptimized: true
       }).props,
     [alt, desktopSrc]
   );
@@ -39,7 +38,6 @@ function FramePicture({ alt, desktopSrc, mobileSrc, eager = false }: FramePictur
         width: 720,
         height: 900,
         sizes: "72vw",
-        unoptimized: true
       }).props,
     [alt, mobileSrc]
   );
@@ -81,7 +79,7 @@ export function HeroFlipFrame() {
         <span className="hero-flip-face hero-flip-front">
           <FramePicture
             alt="蓝水梦尘主视觉画框"
-            desktopSrc="/images/ui/lan-profile-card.png"
+            desktopSrc="/images/ui/lan-profile-card.webp"
             mobileSrc="/images/ui/lan-profile-card-mobile.webp"
             eager
           />
