@@ -7,7 +7,8 @@ import { HomeHeroTitle } from "@/components/home/HomeHeroTitle";
 import { HomeShowcaseCarousel } from "@/components/home/HomeShowcaseCarousel";
 import { GlassPanel } from "@/components/layout/GlassPanel";
 import { MotionSection } from "@/components/MotionSection";
-import { getAnnouncements, getCommunityPosts, getGalleryItems } from "@/lib/repository";
+import { getAnnouncements, getCommunityPosts } from "@/lib/repository";
+import { serverGallery } from "@/lib/data/server-gallery";
 import { siteNameEn } from "@/lib/data/site";
 import { teamMembers } from "@/lib/data/team";
 
@@ -22,13 +23,12 @@ const serverMessage = [
   "他们是这伟大传说的缔造者"
 ];
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export default async function HomePage() {
-  const [announcements, communityPosts, serverGallery] = await Promise.all([
+  const [announcements, communityPosts] = await Promise.all([
     getAnnouncements(),
-    getCommunityPosts(),
-    getGalleryItems()
+    getCommunityPosts(20)
   ]);
 
   return (

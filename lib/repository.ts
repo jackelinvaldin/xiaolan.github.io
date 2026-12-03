@@ -39,12 +39,13 @@ export async function getAnnouncementById(id: string): Promise<Announcement | nu
   }
 }
 
-export async function getCommunityPosts(): Promise<CommunityPost[]> {
+export async function getCommunityPosts(limit?: number): Promise<CommunityPost[]> {
   if (!hasDatabase()) return communityPosts;
 
   try {
     const posts = await prisma.communityPost.findMany({
       where: { visibility: "PUBLIC" },
+      ...(limit ? { take: limit } : {}),
       include: {
         author: true,
         replyItems: {
