@@ -43,6 +43,7 @@ export async function GET() {
     progress: rows,
     profile: {
       barColor: profile.barColor,
+      paceMode: profile.paceMode,
       startDate: profile.startDate,
       studyDays: profile.studyDays,
       streak: currentStreak(profile.studyDays),

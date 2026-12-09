@@ -149,6 +149,7 @@ model WordProgress {
 model WordProfile {
   userId      String   @id
   barColor    String   @default("#82c7ff")
+  paceMode    String   @default("fast")
   startDate   String?
   studyDays   String[] @default([])
   resumeState Json?

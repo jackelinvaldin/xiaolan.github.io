@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 type Status = "known" | "fuzzy" | "unknown";
 type Row = { status: Status | null; favourite: boolean; reviewCount: number };
 type Mode = "en2zh" | "zh2en";
+type Pace = "fast" | "normal";
 type View = "home" | "study" | "list" | "board";
 
 const STATUS_META: Record<Status, { label: string; chip: string; btn: string }> = {
@@ -82,6 +83,9 @@ export function WordsModule() {
   const [progress, setProgress] = useState<Map<number, Row>>(new Map());
   const [loaded, setLoaded] = useState(false);
   const [barColor, setBarColor] = useState("#82c7ff");
+  // Pace preference saved on the profile (server-side / guest localStorage);
+  // the live session pace below can differ while a resumed session is active.
+  const [profilePace, setProfilePace] = useState<Pace>("fast");
   const [startDate, setStartDate] = useState<string>(todayKey());
   const [streak, setStreak] = useState(0);
   const [studyDaysCount, setStudyDaysCount] = useState(0);
@@ -151,6 +155,10 @@ export function WordsModule() {
           setProgress(map);
           if (data.profile) {
             setBarColor(data.profile.barColor ?? "#82c7ff");
+            if (data.profile.paceMode === "fast" || data.profile.paceMode === "normal") {
+              setProfilePace(data.profile.paceMode);
+              setPace(data.profile.paceMode);
+            }
             if (data.profile.startDate) setStartDate(data.profile.startDate);
             setStreak(data.profile.streak ?? 0);
             setStudyDaysCount(data.profile.studyDays?.length ?? 0);
@@ -162,11 +170,15 @@ export function WordsModule() {
         try {
           const raw = localStorage.getItem(GUEST_KEY);
           if (raw) {
-            const saved = JSON.parse(raw) as { rows: [number, Row][]; startDate?: string; barColor?: string; resume?: unknown };
+            const saved = JSON.parse(raw) as { rows: [number, Row][]; startDate?: string; barColor?: string; pace?: unknown; resume?: unknown };
             if (!cancelled) {
               setProgress(new Map(saved.rows));
               if (saved.startDate) setStartDate(saved.startDate);
               if (saved.barColor) setBarColor(saved.barColor);
+              if (saved.pace === "fast" || saved.pace === "normal") {
+                setProfilePace(saved.pace);
+                setPace(saved.pace);
+              }
               const resume = parseResumeState(saved.resume);
               if (resume) setHomeResume(resume);
             }
@@ -182,14 +194,18 @@ export function WordsModule() {
   useEffect(() => {
     if (!loaded || session.id) return;
     try {
-      localStorage.setItem(GUEST_KEY, JSON.stringify({ rows: [...progress.entries()], startDate, barColor, resume: homeResume }));
+      localStorage.setItem(GUEST_KEY, JSON.stringify({ rows: [...progress.entries()], startDate, barColor, pace: profilePace, resume: homeResume }));
     } catch { /* ignore */ }
-  }, [progress, startDate, barColor, homeResume, loaded, session.id]);
+  }, [progress, startDate, barColor, profilePace, homeResume, loaded, session.id]);
 
   const saveSettings = useCallback(
-    async (patch: { barColor?: string; startDate?: string }) => {
+    async (patch: { barColor?: string; startDate?: string; paceMode?: Pace }) => {
       if (patch.barColor) setBarColor(patch.barColor);
       if (patch.startDate) setStartDate(patch.startDate);
+      if (patch.paceMode) {
+        setProfilePace(patch.paceMode);
+        setPace(patch.paceMode);
+      }
       if (!session.id) return;
       try {
         await fetch("/api/words/settings", {
@@ -261,6 +277,7 @@ export function WordsModule() {
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [mode, setMode] = useState<Mode>("en2zh");
+  const [pace, setPace] = useState<Pace>("fast");
   const [shuffled, setShuffled] = useState(false);
   const [groupIdx, setGroupIdx] = useState(-1);
   const [finished, setFinished] = useState(false);
@@ -317,6 +334,7 @@ export function WordsModule() {
     setQueue(r.queue);
     setIndex(r.index);
     setMode(r.mode);
+    setPace(r.pace);
     setShuffled(r.shuffled);
     setGroupIdx(r.groupIdx);
     setFlipped(false);
@@ -352,6 +370,7 @@ export function WordsModule() {
       queue,
       index: Math.min(index, queue.length - 1),
       mode,
+      pace,
       shuffled,
       groupIdx
     };
@@ -360,7 +379,7 @@ export function WordsModule() {
     lastResumeJsonRef.current = json;
     setHomeResume(r);
     queueResumeSave(r);
-  }, [loaded, view, study, queue, index, mode, shuffled, groupIdx, finished, queueResumeSave, clearResume]);
+  }, [loaded, view, study, queue, index, mode, pace, shuffled, groupIdx, finished, queueResumeSave, clearResume]);
 
   const restartFromResume = useCallback(() => {
     if (!homeResume) return;
@@ -381,11 +400,13 @@ export function WordsModule() {
     setGroupIdx(-1);
     setQueue(cfg.base);
     setIndex(startAt);
+    // A fresh (non-resumed) session starts in the saved profile pace.
+    setPace(profilePace);
     setFlipped(false);
     setFinished(false);
     setCelebrate(false);
     setView("study");
-  }, []);
+  }, [profilePace]);
 
   const openDay = useCallback(
     (day: number) => {
@@ -426,6 +447,10 @@ export function WordsModule() {
         return next;
       });
       queueSave({ wordN: currentN, status });
+      // Fast pace: marking auto-advances (last card finishes). Normal pace:
+      // the card stays put and its status updates in place; the user moves
+      // on with the 「下一个」 button.
+      if (pace !== "fast") return;
       if (index + 1 >= queue.length) {
         setFinished(true);
         setCelebrate(true);
@@ -435,7 +460,7 @@ export function WordsModule() {
         setFlipped(false);
       }
     },
-    [currentN, index, queue.length, queueSave, flush]
+    [currentN, index, queue.length, queueSave, flush, pace]
   );
 
   const toggleFav = useCallback(
@@ -760,6 +785,13 @@ export function WordsModule() {
                   </button>
                 ))}
               </div>
+              <div className="flex overflow-hidden rounded-full border border-sky-200">
+                {(["fast", "normal"] as Pace[]).map((p) => (
+                  <button key={p} type="button" onClick={() => { if (p !== pace) void saveSettings({ paceMode: p }); }} className={cn("px-4 py-2 text-sm font-bold transition active:scale-95", pace === p ? "bg-[linear-gradient(135deg,#82c7ff,#ff9fe6)] text-white" : "bg-white/70 text-sky-900/65")}>
+                    {p === "fast" ? "快速" : "常规"}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 onClick={() => { const next = !shuffled; setShuffled(next); if (study) { const baseNs = groupIdx >= 0 && study.groups ? study.groups[groupIdx].ns : study.base; applyQueue(next ? shuffleArr(baseNs) : baseNs, false); } }}
@@ -769,6 +801,7 @@ export function WordsModule() {
               </button>
               <span className="ml-auto text-sm text-sky-900/55">{queue.length ? `${index + 1} / ${queue.length}` : "0 / 0"}</span>
             </div>
+            <p className="mt-2 text-xs text-sky-900/45">节奏：快速 = 标记后自动下一张；常规 = 标记后停留，点「下一个」继续。</p>
 
             {finished ? (
               <div className="relative mt-8 overflow-hidden rounded-[24px] bg-[linear-gradient(135deg,#e0f2fe,#ffe4f3)] px-6 py-12 text-center">
@@ -804,6 +837,7 @@ export function WordsModule() {
                         <Star size={19} weight={currentRow?.favourite ? "fill" : "regular"} />
                       </button>
                       <span className="absolute left-5 top-5 rounded-full bg-sky-100 px-2.5 py-0.5 text-xs text-sky-700">#{current.n} · 第{pageOf(current.n)}页 · Day {dayOf(current.n)}</span>
+                      {currentRow?.status ? <span className={cn("absolute left-5 top-14 rounded-full px-3 py-1 text-xs font-bold", STATUS_META[currentRow.status].chip)}>已标记：{STATUS_META[currentRow.status].label} · 复习 {currentRow.reviewCount} 次</span> : null}
                       {mode === "en2zh" ? (
                         <p className="text-center text-4xl font-black tracking-tight text-sky-950 md:text-5xl">{current.word}</p>
                       ) : (
@@ -832,7 +866,7 @@ export function WordsModule() {
                 </div>
                 <div className="mt-4 flex items-center justify-between">
                   <button type="button" disabled={index === 0} onClick={() => { setIndex(index - 1); setFlipped(false); }} className="rounded-full border border-sky-200 bg-white/72 px-4 py-2 text-sm text-sky-900/70 transition active:scale-95 disabled:opacity-40">← 上一张</button>
-                  <button type="button" onClick={() => { if (index + 1 >= queue.length) { setFinished(true); setCelebrate(true); void flush(); } else { setIndex(index + 1); setFlipped(false); } }} className="rounded-full border border-sky-200 bg-white/72 px-4 py-2 text-sm text-sky-900/70 transition active:scale-95">跳过 →</button>
+                  <button type="button" onClick={() => { if (index + 1 >= queue.length) { setFinished(true); setCelebrate(true); void flush(); } else { setIndex(index + 1); setFlipped(false); } }} className={cn("rounded-full px-4 py-2 text-sm transition active:scale-95", pace === "normal" ? "bg-[linear-gradient(135deg,#82c7ff,#ff9fe6)] font-bold text-white shadow-[0_10px_26px_rgba(105,175,226,0.35)]" : "border border-sky-200 bg-white/72 text-sky-900/70")}>{pace === "normal" ? "下一个 →" : "跳过 →"}</button>
                 </div>
               </>
             ) : (
