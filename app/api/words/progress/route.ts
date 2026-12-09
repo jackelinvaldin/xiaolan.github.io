@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import { hasDatabase, prisma } from "@/lib/db/prisma";
 import { getCurrentUser } from "@/lib/server/session";
 import { currentStreak, ensureWordProfile, touchStudyDay } from "@/lib/server/words";
+import { parseResumeState } from "@/lib/words-resume";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +45,9 @@ export async function GET() {
       barColor: profile.barColor,
       startDate: profile.startDate,
       studyDays: profile.studyDays,
-      streak: currentStreak(profile.studyDays)
+      streak: currentStreak(profile.studyDays),
+      // Validated saved study position; malformed stored data reads as no resume.
+      resume: parseResumeState(profile.resumeState)
     }
   });
 }
@@ -97,5 +101,10 @@ export async function DELETE() {
     return NextResponse.json({ error: "请先登录" }, { status: 401 });
   }
   await prisma.wordProgress.deleteMany({ where: { userId: user.id } });
+  // A full reset also drops the saved study position.
+  await prisma.wordProfile.updateMany({
+    where: { userId: user.id },
+    data: { resumeState: Prisma.DbNull }
+  });
   return NextResponse.json({ ok: true });
 }

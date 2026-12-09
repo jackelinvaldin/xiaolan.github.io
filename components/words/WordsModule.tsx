@@ -14,6 +14,7 @@ import {
   Trophy
 } from "@phosphor-icons/react";
 import { PLAN, TOTAL_WORDS, WORDS, dayOf, pageOf, type WordEntry } from "@/lib/data/words";
+import { parseResumeState, type ResumeState } from "@/lib/words-resume";
 import { useMockSession } from "@/components/auth/useMockSession";
 import { cn } from "@/lib/utils";
 
@@ -85,6 +86,8 @@ export function WordsModule() {
   const [streak, setStreak] = useState(0);
   const [studyDaysCount, setStudyDaysCount] = useState(0);
   const [notice, setNotice] = useState("");
+  // Saved study position (server-side for logged-in users, localStorage for guests).
+  const [homeResume, setHomeResume] = useState<ResumeState | null>(null);
 
   // ---- persistence -------------------------------------------------------
   const pendingRef = useRef<Map<number, { wordN: number; status?: Status | null; favourite?: boolean }>>(new Map());
@@ -127,6 +130,14 @@ export function WordsModule() {
   useEffect(() => {
     if (!session.ready) return;
     let cancelled = false;
+    // Reset per-user state first so one user's saved position can never leak
+    // into another user's session on the same browser.
+    setStudy(null);
+    setHomeResume(null);
+    setView("home");
+    autoRestoredRef.current = false;
+    lastResumeJsonRef.current = null;
+    pendingResumeRef.current = undefined;
     (async () => {
       if (session.id) {
         try {
@@ -143,17 +154,21 @@ export function WordsModule() {
             if (data.profile.startDate) setStartDate(data.profile.startDate);
             setStreak(data.profile.streak ?? 0);
             setStudyDaysCount(data.profile.studyDays?.length ?? 0);
+            const resume = parseResumeState(data.profile.resume);
+            if (resume) setHomeResume(resume);
           }
         } catch { /* keep empty state */ }
       } else {
         try {
           const raw = localStorage.getItem(GUEST_KEY);
           if (raw) {
-            const saved = JSON.parse(raw) as { rows: [number, Row][]; startDate?: string; barColor?: string };
+            const saved = JSON.parse(raw) as { rows: [number, Row][]; startDate?: string; barColor?: string; resume?: unknown };
             if (!cancelled) {
               setProgress(new Map(saved.rows));
               if (saved.startDate) setStartDate(saved.startDate);
               if (saved.barColor) setBarColor(saved.barColor);
+              const resume = parseResumeState(saved.resume);
+              if (resume) setHomeResume(resume);
             }
           }
         } catch { /* ignore */ }
@@ -163,13 +178,13 @@ export function WordsModule() {
     return () => { cancelled = true; };
   }, [session.ready, session.id]);
 
-  // guest local persistence
+  // guest local persistence (marks + settings + study position, this device only)
   useEffect(() => {
     if (!loaded || session.id) return;
     try {
-      localStorage.setItem(GUEST_KEY, JSON.stringify({ rows: [...progress.entries()], startDate, barColor }));
+      localStorage.setItem(GUEST_KEY, JSON.stringify({ rows: [...progress.entries()], startDate, barColor, resume: homeResume }));
     } catch { /* ignore */ }
-  }, [progress, startDate, barColor, loaded, session.id]);
+  }, [progress, startDate, barColor, homeResume, loaded, session.id]);
 
   const saveSettings = useCallback(
     async (patch: { barColor?: string; startDate?: string }) => {
@@ -251,6 +266,116 @@ export function WordsModule() {
   const [finished, setFinished] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
 
+  // ---- resume state (save / restore the exact study position) ------------
+  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingResumeRef = useRef<ResumeState | null | undefined>(undefined);
+  const lastResumeJsonRef = useRef<string | null>(null);
+  const autoRestoredRef = useRef(false);
+
+  const flushResume = useCallback(async () => {
+    if (!session.id) return;
+    const payload = pendingResumeRef.current;
+    if (payload === undefined) return;
+    pendingResumeRef.current = undefined;
+    try {
+      await fetch("/api/words/resume", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resume: payload }),
+        keepalive: true
+      });
+    } catch {
+      if (pendingResumeRef.current === undefined) pendingResumeRef.current = payload; // retry on next flush
+    }
+  }, [session.id]);
+
+  const queueResumeSave = useCallback(
+    (next: ResumeState | null) => {
+      pendingResumeRef.current = next;
+      if (!session.id) return; // guests persist through the localStorage effect instead
+      if (resumeTimer.current) clearTimeout(resumeTimer.current);
+      resumeTimer.current = setTimeout(() => void flushResume(), 600);
+    },
+    [flushResume, session.id]
+  );
+
+  useEffect(() => {
+    const onHide = () => void flushResume();
+    window.addEventListener("pagehide", onHide);
+    return () => window.removeEventListener("pagehide", onHide);
+  }, [flushResume]);
+
+  const clearResume = useCallback(() => {
+    lastResumeJsonRef.current = "null";
+    setHomeResume(null);
+    queueResumeSave(null);
+  }, [queueResumeSave]);
+
+  const restoreResume = useCallback((r: ResumeState, withNotice = false) => {
+    lastResumeJsonRef.current = JSON.stringify(r);
+    setStudy({ id: r.id, title: r.title, subtitle: r.subtitle, base: r.base, groups: r.groups });
+    setQueue(r.queue);
+    setIndex(r.index);
+    setMode(r.mode);
+    setShuffled(r.shuffled);
+    setGroupIdx(r.groupIdx);
+    setFlipped(false);
+    setFinished(false);
+    setCelebrate(false);
+    setView("study");
+    if (withNotice) setNotice(`已回到上次的位置：第 ${r.index + 1} / ${r.queue.length} 张，继续加油～`);
+  }, []);
+
+  // On entry, a saved position takes the user straight back into the study view.
+  useEffect(() => {
+    if (!loaded || autoRestoredRef.current) return;
+    if (homeResume && view === "home" && !study) {
+      autoRestoredRef.current = true;
+      restoreResume(homeResume, true);
+    }
+  }, [loaded, homeResume, view, study, restoreResume]);
+
+  // Persist the position as it changes during an active session; finishing clears it.
+  useEffect(() => {
+    if (!loaded || view !== "study" || !study) return;
+    if (finished) {
+      if (lastResumeJsonRef.current !== "null") clearResume();
+      return;
+    }
+    if (!queue.length) return;
+    const r: ResumeState = {
+      id: study.id,
+      title: study.title,
+      subtitle: study.subtitle,
+      base: study.base,
+      groups: study.groups,
+      queue,
+      index: Math.min(index, queue.length - 1),
+      mode,
+      shuffled,
+      groupIdx
+    };
+    const json = JSON.stringify(r);
+    if (json === lastResumeJsonRef.current) return;
+    lastResumeJsonRef.current = json;
+    setHomeResume(r);
+    queueResumeSave(r);
+  }, [loaded, view, study, queue, index, mode, shuffled, groupIdx, finished, queueResumeSave, clearResume]);
+
+  const restartFromResume = useCallback(() => {
+    if (!homeResume) return;
+    const cfg: StudyConfig = {
+      id: homeResume.id,
+      title: homeResume.title,
+      subtitle: homeResume.subtitle,
+      base: homeResume.base,
+      groups: homeResume.groups
+    };
+    clearResume();
+    setShuffled(false);
+    openStudy(cfg);
+  }, [homeResume, clearResume]);
+
   const openStudy = useCallback((cfg: StudyConfig, startAt = 0) => {
     setStudy(cfg);
     setGroupIdx(-1);
@@ -331,13 +456,14 @@ export function WordsModule() {
     if (!window.confirm("确定要清空全部背诵标记吗？排行榜进度也会归零，此操作不可恢复。")) return;
     setProgress(new Map());
     pendingRef.current.clear();
+    clearResume();
     if (session.id) {
       try { await fetch("/api/words/progress", { method: "DELETE" }); } catch { /* ignore */ }
     } else {
       localStorage.removeItem(GUEST_KEY);
     }
     setNotice("已清空全部标记，可以重新开始啦。");
-  }, [session.id]);
+  }, [session.id, clearResume]);
 
   // ---- list view ----------------------------------------------------------
   const [query, setQuery] = useState("");
@@ -418,6 +544,25 @@ export function WordsModule() {
       {view === "home" ? (
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]">
           <div className="grid gap-6">
+            {/* continue where you left off */}
+            {homeResume ? (
+              <section className="relative overflow-hidden rounded-[28px] border border-pink-200/80 bg-[linear-gradient(135deg,#eaf6ff,#ffeef9)] p-6 shadow-[0_16px_46px_rgba(255,159,230,0.18)] backdrop-blur-xl">
+                <p className="text-sm font-semibold tracking-[0.18em] text-pink-500">📚 继续上次背诵</p>
+                <h2 className="mt-2 text-2xl font-black text-sky-950">{homeResume.title}</h2>
+                <p className="mt-2 text-sm leading-6 text-sky-900/62">
+                  上次背到第 {homeResume.index + 1} / {homeResume.queue.length} 张，当前单词 #{homeResume.queue[homeResume.index]}，点「继续」就回到那一张。
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => restoreResume(homeResume)} className="rounded-full bg-[linear-gradient(135deg,#82c7ff,#ff9fe6)] px-5 py-2.5 text-sm font-bold text-white shadow transition hover:opacity-92 active:scale-95">
+                    继续背诵
+                  </button>
+                  <button type="button" onClick={() => restartFromResume()} className="rounded-full border border-sky-200 bg-white/72 px-5 py-2.5 text-sm font-bold text-sky-900/72 transition active:scale-95 hover:bg-white">
+                    重新开始
+                  </button>
+                </div>
+              </section>
+            ) : null}
+
             {/* today task + ring */}
             <section className="relative overflow-hidden rounded-[28px] border border-white/75 bg-white/78 p-6 shadow-[0_16px_46px_rgba(72,142,195,0.14)] backdrop-blur-xl">
               <div className="flex flex-wrap items-center gap-6">
