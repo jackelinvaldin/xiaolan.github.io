@@ -690,3 +690,20 @@ textarea {
     -webkit-backdrop-filter: none;
   }
 }
+
+/* 背单词：轻量撒花（仅 transform / opacity，动画结束即静止，不占持续性能） */
+@keyframes words-confetti-fall {
+  0% { transform: translate3d(0, -12px, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(10px, 260px, 0) rotate(300deg); opacity: 0; }
+}
+.words-confetti-piece {
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 12px;
+  animation: words-confetti-fall 1.6s ease-out forwards;
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .words-confetti-piece { animation: none; opacity: 0; }
+}
