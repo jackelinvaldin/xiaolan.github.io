@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowsShuffle,
+  Shuffle,
   BookOpen,
   ChartBar,
   Crown,
@@ -617,10 +617,10 @@ export function WordsModule() {
               </div>
               <button
                 type="button"
-                onClick={() => { const next = !shuffled; setShuffled(next); if (study) applyQueue(next ? shuffleArr(study.base) : (groupIdx >= 0 && study.groups ? study.groups[groupIdx].ns : study.base), false); }}
+                onClick={() => { const next = !shuffled; setShuffled(next); if (study) { const baseNs = groupIdx >= 0 && study.groups ? study.groups[groupIdx].ns : study.base; applyQueue(next ? shuffleArr(baseNs) : baseNs, false); } }}
                 className={cn("inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-bold transition active:scale-95", shuffled ? "border-pink-300 bg-pink-100 text-pink-600" : "border-sky-200 bg-white/70 text-sky-900/65")}
               >
-                <ArrowsShuffle size={15} /> 随机打乱 {shuffled ? "开" : "关"}
+                <Shuffle size={15} /> 随机打乱 {shuffled ? "开" : "关"}
               </button>
               <span className="ml-auto text-sm text-sky-900/55">{queue.length ? `${index + 1} / ${queue.length}` : "0 / 0"}</span>
             </div>
