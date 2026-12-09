@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { hasDatabase, prisma } from "@/lib/db/prisma";
 import { getCurrentUser } from "@/lib/server/session";
+import { isReservedAdminUsername } from "@/lib/server/admin";
 import { toAnnouncement, toCommunityPost, toUser } from "@/lib/server/mappers";
 
 export async function GET() {
@@ -44,7 +45,11 @@ export async function GET() {
       },
       announcements: announcements.map(toAnnouncement),
       posts: posts.map(toCommunityPost),
-      users: users.map(toUser)
+      users: users.map((item) => ({
+        ...toUser(item),
+        disabled: item.disabled,
+        isReservedAdmin: isReservedAdminUsername(item.username)
+      }))
     }
   });
 }
