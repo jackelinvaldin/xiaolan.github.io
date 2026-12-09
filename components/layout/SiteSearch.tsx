@@ -15,6 +15,7 @@ const pageItems = [
   { title: "服务器专区", description: "服务器沉浸式展示", href: "/server", type: "页面" },
   { title: "社区发言区", description: "玩家留言、点赞和回复", href: "/community", type: "页面" },
   { title: "公告列表", description: "维护、活动和更新通知", href: "/announcements", type: "页面" },
+  { title: "背单词", description: "颉斌斌阅读880高频词，7天背诵计划、翻卡自测、薄弱清仓与排行榜", href: "/words", type: "页面" },
   { title: "个人空间", description: "成员动态和收藏入口", href: "/profile", type: "页面" }
 ];
 

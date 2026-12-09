@@ -14,6 +14,7 @@ const navItems = [
   { href: "/server", label: "服务器" },
   { href: "/community", label: "社区" },
   { href: "/announcements", label: "公告" },
+  { href: "/words", label: "背单词" },
   { href: "/profile", label: "个人空间" }
 ];
 
