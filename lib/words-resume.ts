@@ -27,6 +27,8 @@ export const resumeStateSchema = z
     queue: z.array(wordN).min(1).max(880),
     index: z.number().int().min(0),
     mode: z.enum(["en2zh", "zh2en"]),
+    // Pace mode the session was in; older saved states predate it and read as "fast".
+    pace: z.enum(["fast", "normal"]).default("fast"),
     shuffled: z.boolean(),
     groupIdx: z.number().int().min(-1).max(60)
   })

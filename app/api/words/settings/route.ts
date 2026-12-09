@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 const schema = z.object({
   barColor: z.enum(BAR_COLORS).optional(),
+  paceMode: z.enum(["fast", "normal"]).optional(),
   startDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -33,11 +34,12 @@ export async function PATCH(request: Request) {
     where: { userId: user.id },
     data: {
       ...(parsed.data.barColor ? { barColor: parsed.data.barColor } : {}),
+      ...(parsed.data.paceMode ? { paceMode: parsed.data.paceMode } : {}),
       ...(parsed.data.startDate !== undefined ? { startDate: parsed.data.startDate } : {})
     }
   });
   return NextResponse.json({
     ok: true,
-    profile: { barColor: profile.barColor, startDate: profile.startDate, studyDays: profile.studyDays }
+    profile: { barColor: profile.barColor, paceMode: profile.paceMode, startDate: profile.startDate, studyDays: profile.studyDays }
   });
 }
