@@ -18,6 +18,8 @@ export type User = {
   role: UserRole;
   bio?: string;
   joinedAt: string;
+  disabled?: boolean;
+  isReservedAdmin?: boolean;
 };
 
 export type CommunityCategory = "chat" | "suggestion" | "build" | "event" | "official";

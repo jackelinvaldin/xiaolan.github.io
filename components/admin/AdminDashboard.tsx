@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import {
   ChartBar,
   Eye,
@@ -80,6 +80,12 @@ export function AdminDashboard() {
   const [announcementQuery, setAnnouncementQuery] = useState("");
   const [postQuery, setPostQuery] = useState("");
   const [activePostId, setActivePostId] = useState<string | null>(null);
+  const [resetTargetId, setResetTargetId] = useState<string | null>(null);
+  const [resetNewPassword, setResetNewPassword] = useState("");
+  const [resetConfirmPassword, setResetConfirmPassword] = useState("");
+  const [resetPending, setResetPending] = useState(false);
+  const [resetError, setResetError] = useState("");
+  const [resetSuccess, setResetSuccess] = useState("");
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -106,6 +112,62 @@ export function AdminDashboard() {
       void loadOverview();
     }
   }, [loadOverview, ready, role]);
+
+  function startResetPassword(item: User) {
+    setResetTargetId(item.id);
+    setResetNewPassword("");
+    setResetConfirmPassword("");
+    setResetError("");
+    setResetSuccess("");
+  }
+
+  function cancelResetPassword() {
+    setResetTargetId(null);
+    setResetNewPassword("");
+    setResetConfirmPassword("");
+    setResetError("");
+  }
+
+  async function submitResetPassword(event: React.FormEvent<HTMLFormElement>, item: User) {
+    event.preventDefault();
+    setResetError("");
+    setResetSuccess("");
+
+    if (resetNewPassword.length < 8) {
+      setResetError("新密码至少 8 位。");
+      return;
+    }
+    if (resetNewPassword !== resetConfirmPassword) {
+      setResetError("两次输入的新密码不一致。");
+      return;
+    }
+    if (!window.confirm(`确定要为「${item.displayName}（${item.username}）」重置密码吗？旧密码会立即失效。`)) {
+      return;
+    }
+
+    setResetPending(true);
+    try {
+      const response = await fetch(`/api/admin/users/${item.id}/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newPassword: resetNewPassword })
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        throw new Error(data.error ?? "重置密码失败");
+      }
+      setResetSuccess(
+        `已为「${item.displayName}（${item.username}）」重置密码。请把新密码私下告诉对方，对方之后就可以用新密码登录了。`
+      );
+      setResetNewPassword("");
+      setResetConfirmPassword("");
+      setResetTargetId(null);
+    } catch (err) {
+      setResetError(err instanceof Error ? err.message : "重置密码失败");
+    } finally {
+      setResetPending(false);
+    }
+  }
 
   const filteredAnnouncements = useMemo(() => {
     const keyword = announcementQuery.trim().toLowerCase();
@@ -602,28 +664,107 @@ export function AdminDashboard() {
         <GlassPanel id="users" className="overflow-hidden">
           <div className="border-b border-sky-100 p-5">
             <h2 className="text-2xl font-bold text-sky-950">用户 / 成员信息</h2>
-            <p className="mt-2 text-sm text-sky-900/62">展示当前注册用户和成员身份，后续可继续接入禁用或角色调整。</p>
+            <p className="mt-2 text-sm text-sky-900/62">
+              展示当前注册用户和成员身份。用户忘记密码时，可以在这里为对方重置密码（新密码至少 8 位）。
+            </p>
+            {resetSuccess ? (
+              <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+                {resetSuccess}
+              </div>
+            ) : null}
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-left text-sm">
+            <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="border-b border-sky-100 bg-sky-50/74 text-sky-900/62">
                 <tr>
                   <th className="px-5 py-3 font-semibold">昵称</th>
                   <th className="px-5 py-3 font-semibold">账号</th>
                   <th className="px-5 py-3 font-semibold">身份</th>
+                  <th className="px-5 py-3 font-semibold">状态</th>
+                  <th className="px-5 py-3 font-semibold">操作</th>
                 </tr>
               </thead>
               <tbody>
                 {overview.users.length ? (
                   overview.users.map((item) => (
-                    <tr key={item.id} className="border-t border-sky-100/80 text-sky-900/72">
-                      <td className="px-5 py-4 font-bold text-sky-950">{item.displayName}</td>
-                      <td className="px-5 py-4">{item.username}</td>
-                      <td className="px-5 py-4">{roleLabels[item.role]}</td>
-                    </tr>
+                    <Fragment key={item.id}>
+                      <tr className="border-t border-sky-100/80 text-sky-900/72">
+                        <td className="px-5 py-4 font-bold text-sky-950">{item.displayName}</td>
+                        <td className="px-5 py-4">{item.username}</td>
+                        <td className="px-5 py-4">{roleLabels[item.role]}</td>
+                        <td className="px-5 py-4">{item.disabled ? "已禁用" : "正常"}</td>
+                        <td className="px-5 py-4">
+                          {item.isReservedAdmin ? (
+                            <span className="text-xs leading-5 text-sky-900/50">
+                              保留管理员账号，密码由服务器配置管理，不可在此重置
+                            </span>
+                          ) : mode === "database" ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                resetTargetId === item.id ? cancelResetPassword() : startResetPassword(item)
+                              }
+                              className="rounded-full border border-sky-200 bg-white/70 px-4 py-2 text-xs font-semibold text-sky-900 transition hover:bg-white"
+                            >
+                              {resetTargetId === item.id ? "收起" : "重置密码"}
+                            </button>
+                          ) : (
+                            <span className="text-xs text-sky-900/50">演示模式不可用</span>
+                          )}
+                        </td>
+                      </tr>
+                      {resetTargetId === item.id && !item.isReservedAdmin && mode === "database" ? (
+                        <tr className="border-t border-sky-100/80 bg-sky-50/50">
+                          <td colSpan={5} className="px-5 py-4">
+                            <form onSubmit={(event) => void submitResetPassword(event, item)} className="grid gap-3">
+                              <p className="text-sm font-semibold text-sky-950">
+                                为「{item.displayName}（{item.username}）」设置新密码
+                              </p>
+                              <div className="grid gap-3 sm:grid-cols-2">
+                                <input
+                                  type="password"
+                                  autoComplete="new-password"
+                                  value={resetNewPassword}
+                                  onChange={(event) => setResetNewPassword(event.target.value)}
+                                  placeholder="新密码（至少 8 位）"
+                                  className="glass-input h-11 rounded-2xl px-4 text-sm"
+                                />
+                                <input
+                                  type="password"
+                                  autoComplete="new-password"
+                                  value={resetConfirmPassword}
+                                  onChange={(event) => setResetConfirmPassword(event.target.value)}
+                                  placeholder="再次输入新密码"
+                                  className="glass-input h-11 rounded-2xl px-4 text-sm"
+                                />
+                              </div>
+                              {resetError ? (
+                                <p className="text-sm font-semibold text-rose-600">{resetError}</p>
+                              ) : null}
+                              <div className="flex flex-wrap gap-2">
+                                <button
+                                  type="submit"
+                                  disabled={resetPending}
+                                  className="rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                  {resetPending ? "正在重置..." : "确认重置"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={cancelResetPassword}
+                                  className="rounded-full border border-sky-200 bg-white/70 px-5 py-2 text-sm font-semibold text-sky-900 transition hover:bg-white"
+                                >
+                                  取消
+                                </button>
+                              </div>
+                            </form>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
                   ))
                 ) : (
-                  <EmptyRow colSpan={3} text="暂无用户" />
+                  <EmptyRow colSpan={5} text="暂无用户" />
                 )}
               </tbody>
             </table>
