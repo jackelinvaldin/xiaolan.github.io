@@ -5,7 +5,7 @@
  * 圆角：卡片 20px / 输入框与内嵌块 12px / 可点击元素 胶囊
  * 颜色：primary（立绘的「蓝」）负责一切交互；pink（立绘的「粉」）只用于收藏、置顶、点赞等情感标记
  * 层级：内容 0 / 特效 30 / 侧边坞 40 / 导航 50 / 弹层走浏览器 top layer
- * 性能约定：只对 transform、opacity 做动画；不使用 backdrop-filter、filter: blur、mix-blend-mode
+ * 性能约定：常驻动画只用 transform、opacity，一次性的整屏转场用 clip-path；不使用 backdrop-filter、filter: blur、mix-blend-mode
  */
 @custom-variant night (&:where([data-theme="night"], [data-theme="night"] *));
 
@@ -425,7 +425,17 @@
   will-change: transform;
 }
 
-[data-fx="off"] :is(.fx-canvas, .fx-glow, .rain-layer, .star-field) {
+/* 天幕流光：72x40 的小画布平滑放大，压在天空之上、内容之下 */
+.aurora {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  width: 100%;
+  height: 78vh;
+  pointer-events: none;
+}
+
+[data-fx="off"] :is(.fx-canvas, .fx-glow, .aurora, .rain-layer, .star-field) {
   display: none;
 }
 
@@ -640,15 +650,340 @@
   }
 }
 
+/* ---------- 文字互动 ---------- */
+
+.pixel-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+}
+
+/* 逐字标题：指针扫过像琴键一样抬起，点一下会跳起来并出声 */
+.hop {
+  cursor: pointer;
+}
+
+.hop > * {
+  display: inline-block;
+  transition: transform 420ms var(--ease-soft);
+}
+
+.hop-icon {
+  margin-left: 0.32em;
+  color: var(--pink);
+  font-size: 0.56em;
+  vertical-align: 0.22em;
+}
+
+@media (hover: hover) {
+  .hop > :hover {
+    transform: translateY(-0.12em);
+    transition-duration: 90ms;
+  }
+
+  .hop > .hop-icon:hover {
+    transform: translateY(-0.12em) rotate(-10deg) scale(1.15);
+  }
+}
+
+/* 寄语：选中一句时，其余的句子退后 */
+.verse-line {
+  position: relative;
+  padding-left: 1.7em;
+  text-align: left;
+  transition:
+    opacity 320ms ease,
+    transform 420ms var(--ease-soft);
+}
+
+.verse-line .pixel-icon {
+  position: absolute;
+  left: 0;
+  top: 0.42em;
+  width: 0.8em;
+  height: 0.8em;
+  color: var(--pink);
+  transition: transform 420ms var(--ease-soft);
+}
+
+.verse-list[data-lit] .verse-line {
+  opacity: 0.42;
+}
+
+.verse-list .verse-line[aria-pressed="true"] {
+  color: var(--primary);
+  opacity: 1;
+  transform: translateX(0.4em);
+}
+
+.verse-line[aria-pressed="true"] .pixel-icon {
+  transform: rotate(-12deg) scale(1.3);
+}
+
+@media (hover: hover) {
+  .verse-line:hover {
+    opacity: 1;
+  }
+
+  .verse-line:hover .pixel-icon {
+    transform: translateY(-0.16em) scale(1.15);
+  }
+}
+
+.verse-char {
+  display: inline-block;
+  animation: char-wave 560ms var(--ease-soft) backwards;
+  animation-delay: calc(var(--i) * 42ms);
+}
+
+/* 正文：荧光笔标记与朗读跟随 */
+.sentence {
+  border-radius: 6px;
+  cursor: pointer;
+  background: linear-gradient(var(--pink-tint), var(--pink-tint)) 0 50% / 0% 100% no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-size 420ms var(--ease-soft);
+}
+
+.sentence.is-marked {
+  background-size: 100% 100%;
+}
+
+.is-reading {
+  border-radius: 6px;
+  outline: 2px solid var(--primary);
+  outline-offset: 5px;
+}
+
+.sentence.is-reading {
+  outline: none;
+  background-image: linear-gradient(var(--tint), var(--tint));
+  background-size: 100% 100%;
+}
+
+[data-read="l"] main :is(p, .reader):not(#study *) {
+  zoom: 1.12;
+}
+
+[data-read="xl"] main :is(p, .reader):not(#study *) {
+  zoom: 1.25;
+}
+
+/* 顶部的阅读进度，由滚动时间线驱动 */
+.scroll-line {
+  display: none;
+}
+
+/* 右下角的小方块 */
+.buddy {
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--lift);
+  transition: transform 320ms var(--ease-soft);
+}
+
+/* 手机上背单词时让出底部的标记按钮 */
+@media (max-width: 767px) {
+  body:has(#study) .buddy {
+    display: none;
+  }
+}
+
+.buddy svg {
+  width: 32px;
+  height: 36px;
+  transform-origin: 50% 100%;
+  transition: transform 320ms var(--ease-soft);
+}
+
+.buddy-eyes {
+  transform: translate(calc(var(--look-x, 0) * 1px), calc(var(--look-y, 0) * 1px));
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.buddy[data-blink] .buddy-eyes {
+  transform: translate(calc(var(--look-x, 0) * 1px), calc(var(--look-y, 0) * 1px)) scaleY(0.2);
+}
+
+.buddy:active svg {
+  transform: scale(1.12, 0.8);
+}
+
+@media (hover: hover) {
+  .buddy:hover svg {
+    transform: translateY(-3px);
+  }
+}
+
+.buddy-panel {
+  transform-origin: 100% 100%;
+  animation: buddy-panel 300ms var(--ease-soft);
+}
+
+.switch {
+  width: 2.5rem;
+  height: 1.5rem;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ink-faint);
+  transition: background-color 200ms ease;
+}
+
+.switch::before {
+  display: block;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 999px;
+  content: "";
+  background: var(--card);
+  transition: transform 260ms var(--ease-soft);
+}
+
+[aria-checked="true"] > .switch {
+  background: var(--primary);
+}
+
+[aria-checked="true"] > .switch::before {
+  transform: translateX(1rem);
+}
+
+/* 主按钮：指针移入时有一道光流过 */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 32%, rgb(255 255 255 / 0.38) 50%, transparent 68%);
+  transform: translateX(-101%);
+}
+
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled)::after {
+    transform: translateX(101%);
+    transition: transform 720ms var(--ease-soft);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll-line {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    display: block;
+    height: 3px;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--primary), #f58fc0);
+    transform-origin: 0 50%;
+    animation: scroll-line linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+/*
+ * 页面转场：新页面沿一条起伏的方块阶梯流进来，旧页面先一步退开，
+ * 两者之间露出一道蓝粉色带。只裁切整屏快照，不推迟跳转，也不挡点击。
+ */
+.page-cue {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+:root:not([data-vt])::view-transition {
+  background: linear-gradient(160deg, #7fb0ff, #2a55c7 46%, #f58fc0);
+}
+
+:root:not([data-vt])::view-transition-old(root) {
+  animation: page-out 620ms linear both;
+}
+
+:root:not([data-vt])::view-transition-new(root) {
+  animation: page-in 620ms 110ms linear both;
+}
+
+:root[data-lite]:not([data-vt])::view-transition-old(root),
+:root[data-lite]:not([data-vt])::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(.page-cue) {
+  display: none;
+}
+
+/* 同名标题从列表飞到详情页 */
+::view-transition-group(.morph) {
+  animation-duration: 620ms;
+  animation-timing-function: var(--ease-soft);
+}
+
 /* 昼夜切换：从点击处展开的圆形转场 */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-new(root) {
+:root[data-vt]::view-transition-old(root) {
+  animation: none;
+}
+
+:root[data-vt]::view-transition-new(root) {
   animation: sky-open 520ms var(--ease-soft);
+}
+
+:root[data-fx="off"]::view-transition-group(*),
+:root[data-fx="off"]::view-transition-old(*),
+:root[data-fx="off"]::view-transition-new(*) {
+  animation: none !important;
+}
+
+@keyframes page-in {
+  0% { clip-path: polygon(101% 0%,101% 0%,101% 14.29%,101% 14.29%,101% 28.57%,101% 28.57%,101% 42.86%,101% 42.86%,101% 57.14%,101% 57.14%,101% 71.43%,101% 71.43%,101% 85.71%,101% 85.71%,101% 100%,101% 100%); }
+  30% { clip-path: polygon(101% 0%,29.2% 0%,29.2% 14.29%,45.7% 14.29%,45.7% 28.57%,71.2% 28.57%,71.2% 42.86%,87.8% 42.86%,87.8% 57.14%,82.7% 57.14%,82.7% 71.43%,67.2% 71.43%,67.2% 85.71%,60.6% 85.71%,60.6% 100%,101% 100%); }
+  55% { clip-path: polygon(101% 0%,1.1% 0%,1.1% 14.29%,6.3% 14.29%,6.3% 28.57%,16.8% 28.57%,16.8% 42.86%,24.7% 42.86%,24.7% 57.14%,22.2% 57.14%,22.2% 71.43%,15% 71.43%,15% 85.71%,12.2% 85.71%,12.2% 100%,101% 100%); }
+  80% { clip-path: polygon(101% 0%,-2% 0%,-2% 14.29%,-2% 14.29%,-2% 28.57%,-1.4% 28.57%,-1.4% 42.86%,0% 42.86%,0% 57.14%,-0.5% 57.14%,-0.5% 71.43%,-1.6% 71.43%,-1.6% 85.71%,-1.9% 85.71%,-1.9% 100%,101% 100%); }
+  100% { clip-path: polygon(101% 0%,-2% 0%,-2% 14.29%,-2% 14.29%,-2% 28.57%,-2% 28.57%,-2% 42.86%,-2% 42.86%,-2% 57.14%,-2% 57.14%,-2% 71.43%,-2% 71.43%,-2% 85.71%,-2% 85.71%,-2% 100%,101% 100%); }
+}
+
+@keyframes page-out {
+  0% { clip-path: polygon(-1% 0%,101% 0%,101% 14.29%,101% 14.29%,101% 28.57%,101% 28.57%,101% 42.86%,101% 42.86%,101% 57.14%,101% 57.14%,101% 71.43%,101% 71.43%,101% 85.71%,101% 85.71%,101% 100%,-1% 100%); }
+  30% { clip-path: polygon(-1% 0%,29.2% 0%,29.2% 14.29%,45.7% 14.29%,45.7% 28.57%,71.2% 28.57%,71.2% 42.86%,87.8% 42.86%,87.8% 57.14%,82.7% 57.14%,82.7% 71.43%,67.2% 71.43%,67.2% 85.71%,60.6% 85.71%,60.6% 100%,-1% 100%); }
+  55% { clip-path: polygon(-1% 0%,1.1% 0%,1.1% 14.29%,6.3% 14.29%,6.3% 28.57%,16.8% 28.57%,16.8% 42.86%,24.7% 42.86%,24.7% 57.14%,22.2% 57.14%,22.2% 71.43%,15% 71.43%,15% 85.71%,12.2% 85.71%,12.2% 100%,-1% 100%); }
+  80% { clip-path: polygon(-1% 0%,-2% 0%,-2% 14.29%,-2% 14.29%,-2% 28.57%,-1.4% 28.57%,-1.4% 42.86%,0% 42.86%,0% 57.14%,-0.5% 57.14%,-0.5% 71.43%,-1.6% 71.43%,-1.6% 85.71%,-1.9% 85.71%,-1.9% 100%,-1% 100%); }
+  100% { clip-path: polygon(-1% 0%,-2% 0%,-2% 14.29%,-2% 14.29%,-2% 28.57%,-2% 28.57%,-2% 42.86%,-2% 42.86%,-2% 57.14%,-2% 57.14%,-2% 71.43%,-2% 71.43%,-2% 85.71%,-2% 85.71%,-2% 100%,-1% 100%); }
+}
+
+@keyframes char-wave {
+  40% { transform: translateY(-0.34em) rotate(-4deg); }
+}
+
+@keyframes buddy-panel {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+}
+
+@keyframes scroll-line {
+  from { transform: scaleX(0); }
 }
 
 @keyframes rain-fall {
@@ -732,7 +1067,9 @@
   *,
   *::before,
   *::after,
-  ::view-transition-new(root) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
     transition-duration: 0.001ms !important;
   }

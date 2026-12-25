@@ -1,5 +1,6 @@
-import Link from "next/link";
+import { ViewTransition } from "react";
 import { ArrowRight, PushPinSimple } from "@phosphor-icons/react/dist/ssr";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { announcementTypeLabels } from "@/lib/data/announcements";
 import type { Announcement } from "@/lib/data/types";
 import { formatDate } from "@/lib/format";
@@ -30,9 +31,11 @@ export function AnnouncementCard({
       </div>
       <h3 className={cn("mt-4 font-bold leading-snug", featured ? "text-2xl md:text-4xl" : "text-xl")}>
         {/* 整张卡片都可点 */}
-        <Link href={`/announcements/${announcement.id}`} className="after:absolute after:inset-0 after:rounded-card">
-          {announcement.title}
-        </Link>
+        <IntentLink full href={`/announcements/${announcement.id}`} className="after:absolute after:inset-0 after:rounded-card">
+          <ViewTransition name={`announcement-${announcement.id}`} default="none" share="morph">
+            <span className="inline-block">{announcement.title}</span>
+          </ViewTransition>
+        </IntentLink>
       </h3>
       <p className={cn("mt-3 leading-7 text-ink-soft", featured ? "text-base" : "text-sm", compact && !featured && "line-clamp-2")}>
         {announcement.summary}

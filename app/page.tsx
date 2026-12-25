@@ -8,7 +8,9 @@ import { HeroFlipFrame } from "@/components/home/HeroFlipFrame";
 import { HomeHeroTitle } from "@/components/home/HomeHeroTitle";
 import { HomeShowcaseCarousel } from "@/components/home/HomeShowcaseCarousel";
 import { SkyOrb } from "@/components/home/SkyOrb";
+import { VerseReader } from "@/components/home/VerseReader";
 import { MotionSection } from "@/components/MotionSection";
+import { HopText } from "@/components/ui/HopText";
 import { getAnnouncements, getCommunityPosts } from "@/lib/repository";
 import { serverGallery } from "@/lib/data/server-gallery";
 import { siteNameEn } from "@/lib/data/site";
@@ -65,14 +67,10 @@ export default async function HomePage() {
       <section className="px-4 py-24 md:py-32">
         <div className="mx-auto max-w-7xl">
           <div className="grid gap-10 lg:grid-cols-[0.7fr_1.3fr]">
-            <h2 className="h-fit text-4xl font-bold md:text-5xl lg:sticky lg:top-32">服务器寄语</h2>
-            <div className="grid gap-4 text-xl font-medium leading-relaxed md:gap-6 md:text-3xl">
-              {serverMessage.map((line) => (
-                <p key={line} className="verse">
-                  {line}
-                </p>
-              ))}
-            </div>
+            <h2 aria-label="服务器寄语" className="h-fit w-fit text-4xl font-bold md:text-5xl lg:sticky lg:top-32">
+              <HopText text="服务器寄语" icon="heart" />
+            </h2>
+            <VerseReader lines={serverMessage} />
           </div>
 
           <div className="no-scrollbar -mx-4 mt-20 grid snap-x snap-mandatory auto-cols-[78%] grid-flow-col gap-4 overflow-x-auto px-4 py-2 sm:auto-cols-[46%] lg:mx-0 lg:grid-flow-row lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:overflow-visible lg:px-0">
@@ -106,7 +104,9 @@ export default async function HomePage() {
 
       <MotionSection className="px-4 py-20">
         <div className="mx-auto max-w-7xl">
-          <h2 className="text-4xl font-bold md:text-5xl">服务器展示</h2>
+          <h2 aria-label="服务器展示" className="w-fit text-4xl font-bold md:text-5xl">
+            <HopText text="服务器展示" icon="picture" />
+          </h2>
           <p className="mt-4 max-w-xl text-base leading-8 text-ink-soft">
             从玩家日常到雨幕遗构，服务器专区用真实截图串起每个场景。
           </p>
@@ -121,7 +121,9 @@ export default async function HomePage() {
 
       <MotionSection className="px-4 py-20">
         <div className="mx-auto max-w-7xl">
-          <h2 className="text-4xl font-bold md:text-5xl">最新公告</h2>
+          <h2 aria-label="最新公告" className="w-fit text-4xl font-bold md:text-5xl">
+            <HopText text="最新公告" icon="bell" />
+          </h2>
           <p className="mt-4 max-w-2xl text-base leading-8 text-ink-soft">
             维护、活动、版本更新和地图预览会集中发布在公告区。
           </p>
@@ -161,7 +163,9 @@ export default async function HomePage() {
             </figcaption>
           </figure>
           <div>
-            <h2 className="text-4xl font-bold md:text-5xl">社区留言</h2>
+            <h2 aria-label="社区留言" className="w-fit text-4xl font-bold md:text-5xl">
+              <HopText text="社区留言" icon="chat" />
+            </h2>
             <div className="mt-6 divide-y divide-line">
               {communityPosts.slice(0, 3).map((post) => (
                 <article key={post.id} className="py-6">

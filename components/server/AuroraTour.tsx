@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import { Pause, Play } from "@phosphor-icons/react";
+import { Pause, Play } from "@/components/ui/icons";
 import { useAutoplay } from "@/components/ui/useAutoplay";
 
 /** 极光巡礼：点播放后，几处夜景坐标依次淡入。 */

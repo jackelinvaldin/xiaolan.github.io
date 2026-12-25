@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { GlassPanel } from "@/components/layout/GlassPanel";
+import { ArticleReader } from "@/components/reader/ArticleReader";
+import { HopText } from "@/components/ui/HopText";
 import { announcementTypeLabels } from "@/lib/data/announcements";
 import { formatDate } from "@/lib/format";
 import { getAnnouncementById } from "@/lib/repository";
@@ -62,13 +65,15 @@ export default async function AnnouncementDetailPage({ params }: { params: Promi
             <time dateTime={announcement.publishedAt}>{formatDate(announcement.publishedAt)}</time>
             <span>{announcement.authorName}</span>
           </div>
-          <h1 className="mt-6 text-4xl font-bold leading-tight tracking-[-0.02em] text-ink md:text-6xl">
-            {announcement.title}
-          </h1>
-          <p className="mt-6 text-lg leading-9 text-ink-soft">{announcement.summary}</p>
-          <div className="mt-10 whitespace-pre-line rounded-card border border-line bg-card p-6 text-base leading-9 text-ink">
-            {announcement.content}
-          </div>
+          <ViewTransition name={`announcement-${announcement.id}`} default="none" share="morph">
+            <h1
+              aria-label={announcement.title}
+              className="mt-6 w-fit text-4xl font-bold leading-tight tracking-[-0.02em] text-ink md:text-6xl"
+            >
+              <HopText text={announcement.title} />
+            </h1>
+          </ViewTransition>
+          <ArticleReader summary={announcement.summary} content={announcement.content} />
         </GlassPanel>
       </article>
     </main>

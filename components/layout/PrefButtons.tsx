@@ -1,6 +1,6 @@
 "use client";
 
-import { MoonStars, Snowflake, SunHorizon } from "@phosphor-icons/react";
+import { MoonStars, Snowflake, SunHorizon } from "@/components/ui/icons";
 import { toggleFx, toggleTheme } from "@/components/layout/prefs";
 
 /** 图标由 CSS 根据 <html data-*> 切换，不需要 React 状态，也不会产生水合差异。 */
@@ -11,6 +11,7 @@ export function PrefButtons() {
         type="button"
         aria-label="切换白天和夜晚"
         title="切换白天和夜晚"
+        data-sfx="sky"
         className="icon-btn"
         onClick={(event) => toggleTheme({ x: event.clientX, y: event.clientY })}
       >

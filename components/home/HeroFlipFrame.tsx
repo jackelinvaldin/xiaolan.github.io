@@ -57,6 +57,7 @@ export function HeroFlipFrame() {
     <button
       type="button"
       className="hero-deck"
+      data-sfx="flip"
       data-flipped={flipped}
       aria-label="翻转蓝水梦尘画框"
       aria-pressed={flipped}

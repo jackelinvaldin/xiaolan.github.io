@@ -14,7 +14,7 @@ export default function TeamPage() {
   return (
     <main className="px-4 pb-24 pt-32">
       <section className="mx-auto max-w-7xl">
-        <PageHeading label="TEAM" title="琢光绮梦团队" />
+        <PageHeading label="TEAM" title="琢光绮梦团队" icon="flag" />
         <div className="mt-10 grid gap-8 lg:grid-cols-[1.5fr_1fr] lg:items-end lg:gap-12">
           <div className="relative aspect-video overflow-hidden rounded-card shadow-lift">
             <Image

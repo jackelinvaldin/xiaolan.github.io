@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, Bell, House, List, UserCircle, X } from "@phosphor-icons/react";
+import { ArrowLeft, Bell, House, List, UserCircle, X } from "@/components/ui/icons";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { siteName } from "@/components/layout/site-name";

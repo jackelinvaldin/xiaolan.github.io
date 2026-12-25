@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { MagnifyingGlass } from "@phosphor-icons/react";
+import { MagnifyingGlass } from "@/components/ui/icons";
 
 const loadDialog = () => import("@/components/layout/SearchDialog");
 const SearchDialog = dynamic(loadDialog, { ssr: false });

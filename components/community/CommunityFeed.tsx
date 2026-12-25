@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useCallback, useMemo, useState } from "react";
-import { ChatCircleText, Heart, PaperPlaneTilt, PushPinSimple } from "@phosphor-icons/react";
+import { ChatCircleText, Heart, PaperPlaneTilt, PushPinSimple } from "@/components/ui/icons";
 import { ActionButton } from "@/components/ActionButton";
 import { useMockSession } from "@/components/auth/useMockSession";
 import { canCreatePost, roleLabels } from "@/lib/auth";
@@ -221,6 +221,7 @@ const PostCard = memo(function PostCard({ post, canPost, onPatch }: PostCardProp
           type="button"
           disabled={!canPost}
           aria-label={`点赞，当前 ${post.likes}`}
+          data-sfx="star"
           onClick={() => void likePost()}
           className="-ml-3 inline-flex min-h-10 items-center gap-2 rounded-full px-3 transition-colors hover:bg-pink-tint hover:text-pink disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-ink-soft"
         >

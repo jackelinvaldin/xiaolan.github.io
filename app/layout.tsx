@@ -5,6 +5,8 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { PageTransition } from "@/components/layout/PageTransition";
 import { prefsBootScript } from "@/components/layout/prefs";
+import { Companion } from "@/components/companion/Companion";
+import { Feedback } from "@/components/effects/Feedback";
 import { SkyEffects } from "@/components/effects/SkyEffects";
 import { siteName } from "@/lib/data/site";
 
@@ -53,16 +55,29 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN" className={latin.variable} data-theme="day" data-fx="on" suppressHydrationWarning>
+    <html
+      lang="zh-CN"
+      className={latin.variable}
+      data-theme="day"
+      data-fx="on"
+      data-sound="on"
+      data-read="m"
+      // 显式命名后，React 会保留整屏快照，页面转场才能作用在整个画面上
+      style={{ viewTransitionName: "root" }}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: prefsBootScript }} />
       </head>
       <body className="font-sans antialiased">
         <div className="sky" aria-hidden="true" />
+        <div className="scroll-line" aria-hidden="true" />
         <SiteHeader />
         <PageTransition>{children}</PageTransition>
         <SiteFooter />
         <SkyEffects />
+        <Companion />
+        <Feedback />
       </body>
     </html>
   );

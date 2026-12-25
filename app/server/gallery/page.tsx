@@ -16,7 +16,7 @@ export default function ServerGalleryPage() {
   return (
     <main className="px-4 pb-24 pt-32">
       <section className="mx-auto max-w-7xl">
-        <PageHeading label="GALLERY" title="服务器图片与风景相册">
+        <PageHeading label="GALLERY" title="服务器图片与风景相册" icon="picture">
           整理玩家合照、活动现场、主城建筑、自然风景、未来地图和生存发展截图。
         </PageHeading>
         <GalleryExplorer items={serverGallery} categories={categories} />

@@ -20,7 +20,7 @@ export default function ServerMapsPage() {
     <main className="px-4 pb-24 pt-32">
       <section className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
         <div>
-          <PageHeading label="MAPS" title="地图档案与区域介绍">
+          <PageHeading label="MAPS" title="地图档案与区域介绍" icon="pin">
             将服务器地图按故事、探索难度、坐标和推荐玩法整理，方便玩家进入不同区域。
           </PageHeading>
           <ActionButton href="/server" className="mt-8">
