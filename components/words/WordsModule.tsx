@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   Shuffle,
   BookOpen,
@@ -24,10 +24,10 @@ type Mode = "en2zh" | "zh2en";
 type Pace = "fast" | "normal";
 type View = "home" | "study" | "list" | "board";
 
-const STATUS_META: Record<Status, { label: string; chip: string; btn: string }> = {
-  known: { label: "记住", chip: "bg-emerald-100 text-emerald-700", btn: "bg-emerald-400/90 hover:bg-emerald-400 text-white" },
-  fuzzy: { label: "模糊", chip: "bg-amber-100 text-amber-700", btn: "bg-amber-400/90 hover:bg-amber-400 text-white" },
-  unknown: { label: "没记住", chip: "bg-rose-100 text-rose-600", btn: "bg-rose-400/90 hover:bg-rose-400 text-white" }
+const STATUS_META: Record<Status, { label: string; key: string; chip: string; btn: string }> = {
+  known: { label: "记住", key: "3", chip: "bg-ok-tint text-ok", btn: "bg-ok-tint text-ok border-ok/30 hover:border-ok" },
+  fuzzy: { label: "模糊", key: "2", chip: "bg-warn-tint text-warn", btn: "bg-warn-tint text-warn border-warn/30 hover:border-warn" },
+  unknown: { label: "没记住", key: "1", chip: "bg-bad-tint text-bad", btn: "bg-bad-tint text-bad border-bad/30 hover:border-bad" }
 };
 
 const BAR_COLORS = ["#82c7ff", "#ff9fe6", "#a78bfa", "#34d399", "#fbbf24", "#fb7185", "#38bdf8", "#f472b6"];
@@ -50,6 +50,11 @@ function shuffleArr<T>(arr: T[]) {
 const wordByN = new Map(WORDS.map((w) => [w.n, w]));
 
 type StudyConfig = { id: string; title: string; subtitle: string; base: number[]; groups?: { label: string; ns: number[] }[] };
+
+/** 进入背词后把卡片区带到视野里，不用再手动往下滚。 */
+function revealStudy() {
+  requestAnimationFrame(() => document.getElementById("study")?.scrollIntoView({ block: "start" }));
+}
 
 function ConfettiLite() {
   const pieces = useMemo(
@@ -259,6 +264,9 @@ export function WordsModule() {
     [progress]
   );
 
+  const weakBeforeToday = useMemo(() => weakQueue(focus.from), [weakQueue, focus]);
+  const weakAll = useMemo(() => weakQueue(TOTAL_WORDS + 1), [weakQueue]);
+
   const badges = useMemo(() => {
     const list: { icon: string; label: string; got: boolean }[] = [
       { icon: "🌱", label: "初露锋芒 · 标记第 1 个词", got: stats.marked >= 1 },
@@ -406,6 +414,7 @@ export function WordsModule() {
     setFinished(false);
     setCelebrate(false);
     setView("study");
+    revealStudy();
   }, [profilePace]);
 
   const openDay = useCallback(
@@ -463,6 +472,44 @@ export function WordsModule() {
     [currentN, index, queue.length, queueSave, flush, pace]
   );
 
+  const goNext = () => {
+    if (index + 1 >= queue.length) {
+      setFinished(true);
+      setCelebrate(true);
+      void flush();
+    } else {
+      setIndex(index + 1);
+      setFlipped(false);
+    }
+  };
+  const goPrev = () => {
+    if (index === 0) return;
+    setIndex(index - 1);
+    setFlipped(false);
+  };
+
+  // 键盘背词：空格翻面，1 / 2 / 3 标记，左右键切换
+  const onStudyKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("input, select, textarea, dialog")) return;
+    if (event.key === "1") mark("unknown");
+    else if (event.key === "2") mark("fuzzy");
+    else if (event.key === "3") mark("known");
+    else if (event.key === "ArrowRight") goNext();
+    else if (event.key === "ArrowLeft") goPrev();
+    else if (event.key === " " && !target?.closest("button, a, [role=button]")) setFlipped((value) => !value);
+    else return;
+    event.preventDefault();
+  });
+  const studying = view === "study" && !finished && Boolean(current);
+  useEffect(() => {
+    if (!studying) return;
+    const handler = (event: KeyboardEvent) => onStudyKey(event);
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [studying]);
+
   const toggleFav = useCallback(
     (n: number) => {
       const nextFav = !progress.get(n)?.favourite;
@@ -495,8 +542,10 @@ export function WordsModule() {
   const [listDay, setListDay] = useState(0);
   const [listFilter, setListFilter] = useState<"all" | Status | "unmarked" | "fav">("all");
   const [shown, setShown] = useState(150);
+  const deferredQuery = useDeferredValue(query);
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    if (view !== "list") return [];
+    const q = deferredQuery.trim().toLowerCase();
     return WORDS.filter((w) => {
       if (listDay && dayOf(w.n) !== listDay) return false;
       const row = progress.get(w.n);
@@ -506,7 +555,7 @@ export function WordsModule() {
       if (q && !w.word.toLowerCase().includes(q) && !w.meaning.includes(q)) return false;
       return true;
     });
-  }, [query, listDay, listFilter, progress]);
+  }, [view, deferredQuery, listDay, listFilter, progress]);
 
   const percent = Math.round((stats.marked / TOTAL_WORDS) * 1000) / 10;
   const ringPct = focus ? (focusMarked / (focus.to - focus.from + 1)) * 100 : 0;
@@ -515,31 +564,31 @@ export function WordsModule() {
     <div className="relative">
       {/* header stats */}
       <div className="flex flex-wrap items-center gap-3">
-        <span className="rounded-full border border-sky-200 bg-white/72 px-4 py-2 text-sm text-sky-900/76">
-          总进度 <b className="text-sky-950">{stats.marked}</b> / {TOTAL_WORDS}（{percent}%）
+        <span className="rounded-full border border-line bg-card px-4 py-2 text-sm text-ink-soft">
+          总进度 <b className="text-ink">{stats.marked}</b> / {TOTAL_WORDS}（{percent}%）
         </span>
-        <span className="rounded-full bg-emerald-100 px-4 py-2 text-sm text-emerald-700">记住 {stats.known}</span>
-        <span className="rounded-full bg-amber-100 px-4 py-2 text-sm text-amber-700">模糊 {stats.fuzzy}</span>
-        <span className="rounded-full bg-rose-100 px-4 py-2 text-sm text-rose-600">没记住 {stats.unknown}</span>
-        <span className="rounded-full bg-pink-100 px-4 py-2 text-sm text-pink-600">★ 收藏 {stats.fav}</span>
+        <span className="rounded-full bg-ok-tint px-4 py-2 text-sm text-ok">记住 {stats.known}</span>
+        <span className="rounded-full bg-warn-tint px-4 py-2 text-sm text-warn">模糊 {stats.fuzzy}</span>
+        <span className="rounded-full bg-bad-tint px-4 py-2 text-sm text-bad">没记住 {stats.unknown}</span>
+        <span className="rounded-full bg-pink-tint px-4 py-2 text-sm text-pink">★ 收藏 {stats.fav}</span>
         {streak > 0 ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-4 py-2 text-sm text-orange-600">
+          <span className="inline-flex items-center gap-1 rounded-full bg-warn-tint px-4 py-2 text-sm text-warn">
             <Fire size={15} weight="fill" /> 连续学习 {streak} 天
           </span>
         ) : null}
         {!loggedIn && session.ready ? (
-          <span className="rounded-full border border-pink-200 bg-pink-50 px-4 py-2 text-sm text-pink-600">
+          <span className="rounded-full border border-pink/30 bg-pink-tint px-4 py-2 text-sm text-pink">
             游客体验中：标记只存在本机，<Link href="/login" className="font-bold underline">登录</Link> 后同步云端并上排行榜
           </span>
         ) : null}
       </div>
-      <div className="mt-4 h-3 overflow-hidden rounded-full bg-sky-100">
+      <div className="mt-4 h-3 overflow-hidden rounded-full bg-tint">
         <div
-          className="h-full rounded-full transition-[width] duration-500 ease-out"
-          style={{ width: `${percent}%`, background: `linear-gradient(90deg, ${barColor}, #ff9fe6)` }}
+          className="bar-fill"
+          style={{ transform: `scaleX(${percent / 100})`, background: `linear-gradient(90deg, ${barColor}, #ff9fe6)` }}
         />
       </div>
-      {notice ? <p className="mt-3 text-sm text-sky-700">{notice}</p> : null}
+      {notice ? <p className="mt-3 text-sm text-primary">{notice}</p> : null}
 
       {/* tabs */}
       <div className="mt-8 flex flex-wrap gap-2">
@@ -557,8 +606,8 @@ export function WordsModule() {
             className={cn(
               "inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition active:scale-95",
               view === tab.key || (tab.key === "home" && view === "study")
-                ? "bg-[linear-gradient(135deg,#82c7ff,#ff9fe6)] text-white shadow-[0_10px_26px_rgba(105,175,226,0.35)]"
-                : "border border-sky-200 bg-white/72 text-sky-900/72 hover:bg-white"
+                ? "bg-primary text-on-primary"
+                : "border border-line bg-card text-ink-soft hover:bg-tint"
             )}
           >
             <tab.icon size={16} weight="fill" /> {tab.label}
@@ -568,20 +617,20 @@ export function WordsModule() {
 
       {view === "home" ? (
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]">
-          <div className="grid gap-6">
+          <div className="grid content-start gap-6">
             {/* continue where you left off */}
             {homeResume ? (
-              <section className="relative overflow-hidden rounded-[28px] border border-pink-200/80 bg-[linear-gradient(135deg,#eaf6ff,#ffeef9)] p-6 shadow-[0_16px_46px_rgba(255,159,230,0.18)] backdrop-blur-xl">
-                <p className="text-sm font-semibold tracking-[0.18em] text-pink-500">📚 继续上次背诵</p>
-                <h2 className="mt-2 text-2xl font-black text-sky-950">{homeResume.title}</h2>
-                <p className="mt-2 text-sm leading-6 text-sky-900/62">
+              <section className="relative overflow-hidden rounded-card border border-pink/30 bg-tint p-6">
+                <p className="text-sm font-semibold text-pink">📚 继续上次背诵</p>
+                <h2 className="mt-2 text-2xl font-bold text-ink">{homeResume.title}</h2>
+                <p className="mt-2 text-sm leading-6 text-ink-soft">
                   上次背到第 {homeResume.index + 1} / {homeResume.queue.length} 张，当前单词 #{homeResume.queue[homeResume.index]}，点「继续」就回到那一张。
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => restoreResume(homeResume)} className="rounded-full bg-[linear-gradient(135deg,#82c7ff,#ff9fe6)] px-5 py-2.5 text-sm font-bold text-white shadow transition hover:opacity-92 active:scale-95">
+                  <button type="button" onClick={() => { restoreResume(homeResume); revealStudy(); }} className="rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-on-primary transition hover:bg-primary-strong active:scale-95">
                     继续背诵
                   </button>
-                  <button type="button" onClick={() => restartFromResume()} className="rounded-full border border-sky-200 bg-white/72 px-5 py-2.5 text-sm font-bold text-sky-900/72 transition active:scale-95 hover:bg-white">
+                  <button type="button" onClick={() => restartFromResume()} className="rounded-full border border-line bg-card px-5 py-2.5 text-sm font-bold text-ink-soft transition active:scale-95 hover:bg-tint">
                     重新开始
                   </button>
                 </div>
@@ -589,11 +638,11 @@ export function WordsModule() {
             ) : null}
 
             {/* today task + ring */}
-            <section className="relative overflow-hidden rounded-[28px] border border-white/75 bg-white/78 p-6 shadow-[0_16px_46px_rgba(72,142,195,0.14)] backdrop-blur-xl">
+            <section className="relative overflow-hidden rounded-card border border-line bg-card p-6">
               <div className="flex flex-wrap items-center gap-6">
                 <div className="relative size-28 shrink-0">
                   <svg viewBox="0 0 100 100" className="size-28 -rotate-90">
-                    <circle cx="50" cy="50" r="42" fill="none" stroke="#e0f2fe" strokeWidth="10" />
+                    <circle cx="50" cy="50" r="42" fill="none" stroke="var(--tint)" strokeWidth="10" />
                     <circle
                       cx="50" cy="50" r="42" fill="none" stroke={barColor} strokeWidth="10" strokeLinecap="round"
                       strokeDasharray={`${(ringPct / 100) * 264} 264`}
@@ -602,33 +651,33 @@ export function WordsModule() {
                   </svg>
                   <div className="absolute inset-0 grid place-items-center text-center">
                     <div>
-                      <p className="text-xl font-black text-sky-950">{Math.round(ringPct)}%</p>
-                      <p className="text-[11px] text-sky-900/55">今日任务</p>
+                      <p className="text-xl font-bold text-ink">{Math.round(ringPct)}%</p>
+                      <p className="text-[11px] text-ink-faint">今日任务</p>
                     </div>
                   </div>
                 </div>
                 <div className="min-w-52 flex-1">
-                  <p className="text-sm font-semibold tracking-[0.18em] text-pink-500">TODAY · DAY {focusDay}</p>
-                  <h2 className="mt-2 text-2xl font-black text-sky-950">
+                  <p className="text-sm font-semibold text-pink">TODAY · DAY {focusDay}</p>
+                  <h2 className="mt-2 text-2xl font-bold text-ink">
                     今天背 {focus.from}–{focus.to} 号（{focus.pages}）
                   </h2>
-                  <p className="mt-2 text-sm leading-6 text-sky-900/62">
+                  <p className="mt-2 text-sm leading-6 text-ink-soft">
                     已标记 {focusMarked} / {focus.to - focus.from + 1} 词。
-                    {weakQueue(focus.from).length > 0
-                      ? `开始新词前，先清一清前面 ${weakQueue(focus.from).length} 个薄弱词，记得更牢。`
+                    {weakBeforeToday.length > 0
+                      ? `开始新词前，先清一清前面 ${weakBeforeToday.length} 个薄弱词，记得更牢。`
                       : "前面没有积压的薄弱词，直接开始新词吧。"}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => openDay(focusDay)} className="rounded-full bg-[linear-gradient(135deg,#82c7ff,#ff9fe6)] px-5 py-2.5 text-sm font-bold text-white shadow transition hover:opacity-92 active:scale-95">
+                    <button type="button" onClick={() => openDay(focusDay)} className="rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-on-primary transition hover:bg-primary-strong active:scale-95">
                       开始 Day {focusDay}
                     </button>
-                    {weakQueue(focus.from).length > 0 ? (
+                    {weakBeforeToday.length > 0 ? (
                       <button
                         type="button"
-                        onClick={() => openStudy({ id: "review", title: "先清薄弱词", subtitle: `Day 1–${focusDay - 1} 的模糊 / 没记住`, base: weakQueue(focus.from) })}
-                        className="rounded-full border border-amber-200 bg-amber-50 px-5 py-2.5 text-sm font-bold text-amber-700 transition active:scale-95"
+                        onClick={() => openStudy({ id: "review", title: "先清薄弱词", subtitle: `Day 1–${focusDay - 1} 的模糊 / 没记住`, base: weakBeforeToday })}
+                        className="rounded-full border border-warn/30 bg-warn-tint px-5 py-2.5 text-sm font-bold text-warn transition active:scale-95"
                       >
-                        先清薄弱（{weakQueue(focus.from).length}）
+                        先清薄弱（{weakBeforeToday.length}）
                       </button>
                     ) : null}
                   </div>
@@ -649,33 +698,33 @@ export function WordsModule() {
                     type="button"
                     onClick={() => openDay(plan.day)}
                     className={cn(
-                      "group rounded-[24px] border p-5 text-left backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 active:scale-[0.98]",
+                      "panel-hover rounded-card border p-5 text-left transition duration-200 active:scale-[0.98]",
                       plan.day === focusDay
-                        ? "border-pink-200 bg-white/88 shadow-[0_16px_40px_rgba(255,159,230,0.22)]"
-                        : "border-white/75 bg-white/70 shadow-[0_12px_34px_rgba(72,142,195,0.10)]"
+                        ? "border-pink/30 bg-card"
+                        : "border-line bg-card"
                     )}
                   >
                     <div className="flex items-center justify-between">
-                      <p className="font-black text-sky-950">Day {plan.day}</p>
-                      {plan.day === focusDay ? <span className="rounded-full bg-pink-100 px-2.5 py-0.5 text-xs font-bold text-pink-600">今天</span> : null}
-                      {pct === 100 ? <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">完成 🎉</span> : null}
+                      <p className="font-bold text-ink">Day {plan.day}</p>
+                      {plan.day === focusDay ? <span className="rounded-full bg-pink-tint px-2.5 py-0.5 text-xs font-bold text-pink">今天</span> : null}
+                      {pct === 100 ? <span className="rounded-full bg-ok-tint px-2.5 py-0.5 text-xs font-bold text-ok">完成 🎉</span> : null}
                     </div>
-                    <p className="mt-1.5 text-sm text-sky-900/58">{plan.pages} · {plan.from}–{plan.to} 号 · {total} 词{plan.day === 7 ? " + 薄弱清仓" : ""}</p>
-                    <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-sky-100">
-                      <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${barColor}, #ff9fe6)` }} />
+                    <p className="mt-1.5 text-sm text-ink-soft">{plan.pages} · {plan.from}–{plan.to} 号 · {total} 词{plan.day === 7 ? " + 薄弱清仓" : ""}</p>
+                    <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-tint">
+                      <div className="bar-fill" style={{ transform: `scaleX(${pct / 100})`, background: `linear-gradient(90deg, ${barColor}, #ff9fe6)` }} />
                     </div>
-                    <p className="mt-2 text-xs text-sky-900/52">{done} / {total} 已标记</p>
+                    <p className="mt-2 text-xs text-ink-faint">{done} / {total} 已标记</p>
                   </button>
                 );
               })}
               <button
                 type="button"
-                onClick={() => openStudy({ id: "weak-all", title: "薄弱清仓", subtitle: "全部 880 词中的模糊 / 没记住", base: weakQueue(TOTAL_WORDS + 1) })}
-                className="rounded-[24px] border border-amber-200/80 bg-amber-50/80 p-5 text-left backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+                onClick={() => openStudy({ id: "weak-all", title: "薄弱清仓", subtitle: "全部 880 词中的模糊 / 没记住", base: weakAll })}
+                className="rounded-card border border-warn/30 bg-warn-tint p-5 text-left transition duration-200 active:scale-[0.98]"
               >
-                <p className="font-black text-amber-800">薄弱清仓</p>
-                <p className="mt-1.5 text-sm text-amber-700/70">没记住优先、收藏优先排序 · 当前 {weakQueue(TOTAL_WORDS + 1).length} 词</p>
-                <p className="mt-3 text-xs text-amber-700/60">随时回炉，直到全部变绿 💪</p>
+                <p className="font-bold text-warn">薄弱清仓</p>
+                <p className="mt-1.5 text-sm text-warn">没记住优先、收藏优先排序 · 当前 {weakAll.length} 词</p>
+                <p className="mt-3 text-xs text-warn">随时回炉，直到全部变绿 💪</p>
               </button>
               <button
                 type="button"
@@ -683,27 +732,27 @@ export function WordsModule() {
                   const favs = WORDS.filter((w) => progress.get(w.n)?.favourite).map((w) => w.n);
                   if (favs.length) openStudy({ id: "fav", title: "★ 收藏词", subtitle: `${favs.length} 个收藏`, base: favs });
                 }}
-                className="rounded-[24px] border border-pink-200/80 bg-pink-50/80 p-5 text-left backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+                className="rounded-card border border-pink/30 bg-pink-tint p-5 text-left transition duration-200 active:scale-[0.98]"
               >
-                <p className="font-black text-pink-700">★ 收藏词</p>
-                <p className="mt-1.5 text-sm text-pink-600/70">当前收藏 {stats.fav} 词</p>
-                <p className="mt-3 text-xs text-pink-600/60">{stats.fav ? "点开只背收藏的词" : "在卡片上点 ☆ 就能收藏"}</p>
+                <p className="font-bold text-pink">★ 收藏词</p>
+                <p className="mt-1.5 text-sm text-pink">当前收藏 {stats.fav} 词</p>
+                <p className="mt-3 text-xs text-pink">{stats.fav ? "点开只背收藏的词" : "在卡片上点 ☆ 就能收藏"}</p>
               </button>
             </section>
           </div>
 
           {/* side: settings + badges */}
           <div className="grid content-start gap-6">
-            <section className="rounded-[28px] border border-white/75 bg-white/78 p-6 shadow-[0_16px_46px_rgba(72,142,195,0.12)] backdrop-blur-xl">
-              <h3 className="flex items-center gap-2 font-black text-sky-950"><Sparkle size={17} weight="fill" className="text-pink-500" /> 我的小设置</h3>
-              <p className="mt-4 text-sm font-bold text-sky-900/70">计划开始日期</p>
+            <section className="rounded-card border border-line bg-card p-6">
+              <h3 className="flex items-center gap-2 font-bold text-ink"><Sparkle size={17} weight="fill" className="text-pink" /> 我的小设置</h3>
+              <p className="mt-4 text-sm font-bold text-ink-soft">计划开始日期</p>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => e.target.value && void saveSettings({ startDate: e.target.value })}
-                className="glass-input mt-2 w-full rounded-2xl px-4 py-2.5 text-sm"
+                className="field mt-2 w-full rounded-box px-4 py-2.5 text-sm"
               />
-              <p className="mt-5 text-sm font-bold text-sky-900/70">排行榜进度条颜色</p>
+              <p className="mt-5 text-sm font-bold text-ink-soft">排行榜进度条颜色</p>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 {BAR_COLORS.map((color) => (
                   <button
@@ -711,28 +760,28 @@ export function WordsModule() {
                     type="button"
                     aria-label={`进度条颜色 ${color}`}
                     onClick={() => void saveSettings({ barColor: color })}
-                    className={cn("size-9 rounded-full transition active:scale-90", barColor === color && "ring-2 ring-sky-400 ring-offset-2")}
-                    style={{ background: `linear-gradient(135deg, ${color}, #ffffff55)` }}
+                    className={cn("size-9 rounded-full transition active:scale-90", barColor === color && "ring-2 ring-primary ring-offset-2 ring-offset-card")}
+                    style={{ background: color }}
                   />
                 ))}
               </div>
-              <div className="mt-3 h-3 overflow-hidden rounded-full bg-sky-100">
-                <div className="h-full rounded-full" style={{ width: "72%", background: `linear-gradient(90deg, ${barColor}, #ff9fe6)` }} />
+              <div className="mt-3 h-3 overflow-hidden rounded-full bg-tint">
+                <div className="bar-fill" style={{ transform: `scaleX(0.72)`, background: `linear-gradient(90deg, ${barColor}, #ff9fe6)` }} />
               </div>
-              <p className="mt-2 text-xs text-sky-900/52">排行榜上你的进度条就是这个颜色啦。</p>
-              <button type="button" onClick={() => void resetAll()} className="mt-5 text-xs text-rose-400 underline transition hover:text-rose-500">
+              <p className="mt-2 text-xs text-ink-faint">排行榜上你的进度条就是这个颜色啦。</p>
+              <button type="button" onClick={() => void resetAll()} className="mt-5 text-xs text-bad underline transition hover:text-bad">
                 清空全部标记，重新开始
               </button>
             </section>
 
-            <section className="rounded-[28px] border border-white/75 bg-white/78 p-6 shadow-[0_16px_46px_rgba(72,142,195,0.12)] backdrop-blur-xl">
-              <h3 className="flex items-center gap-2 font-black text-sky-950"><Trophy size={17} weight="fill" className="text-amber-500" /> 成就徽章</h3>
+            <section className="rounded-card border border-line bg-card p-6">
+              <h3 className="flex items-center gap-2 font-bold text-ink"><Trophy size={17} weight="fill" className="text-warn" /> 成就徽章</h3>
               <div className="mt-4 grid gap-2.5">
                 {badges.map((badge) => (
-                  <div key={badge.label} className={cn("flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm transition", badge.got ? "bg-[linear-gradient(135deg,#e0f2fe,#ffe4f3)] font-bold text-sky-950" : "bg-sky-50/70 text-sky-900/42")}>
+                  <div key={badge.label} className={cn("flex items-center gap-3 rounded-box px-3.5 py-2.5 text-sm transition", badge.got ? "bg-tint font-bold text-ink" : "bg-tint text-ink-faint")}>
                     <span className={cn("text-lg", !badge.got && "opacity-40 grayscale")}>{badge.icon}</span>
                     {badge.label}
-                    {badge.got ? <span className="ml-auto text-xs text-pink-500">已点亮</span> : null}
+                    {badge.got ? <span className="ml-auto text-xs text-pink">已点亮</span> : null}
                   </div>
                 ))}
               </div>
@@ -742,15 +791,15 @@ export function WordsModule() {
       ) : null}
 
       {view === "study" && study ? (
-        <section className="relative mx-auto mt-8 max-w-3xl">
+        <section id="study" className="relative mx-auto mt-8 max-w-3xl">
           {celebrate ? <ConfettiLite /> : null}
-          <div className="rounded-[28px] border border-white/75 bg-white/78 p-6 shadow-[0_16px_46px_rgba(72,142,195,0.14)] backdrop-blur-xl">
+          <div className="rounded-card border border-line bg-card p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-xl font-black text-sky-950">{study.title}</h2>
-                <p className="mt-0.5 text-sm text-sky-900/55">{study.subtitle}</p>
+                <h2 className="text-xl font-bold text-ink">{study.title}</h2>
+                <p className="mt-0.5 text-sm text-ink-faint">{study.subtitle}</p>
               </div>
-              <button type="button" onClick={() => setView("home")} className="rounded-full border border-sky-200 bg-white/72 px-4 py-2 text-sm text-sky-900/72 transition active:scale-95 hover:bg-white">
+              <button type="button" onClick={() => setView("home")} className="rounded-full border border-line bg-card px-4 py-2 text-sm text-ink-soft transition active:scale-95 hover:bg-tint">
                 ← 回计划
               </button>
             </div>
@@ -760,7 +809,7 @@ export function WordsModule() {
                 <button
                   type="button"
                   onClick={() => { setGroupIdx(-1); applyQueue(study.base, shuffled); }}
-                  className={cn("rounded-full px-3.5 py-1.5 text-xs font-bold transition active:scale-95", groupIdx === -1 ? "bg-sky-500 text-white" : "bg-sky-50 text-sky-800")}
+                  className={cn("rounded-full px-3.5 py-1.5 text-xs font-bold transition active:scale-95", groupIdx === -1 ? "bg-primary text-on-primary" : "bg-tint text-primary")}
                 >
                   全部
                 </button>
@@ -769,7 +818,7 @@ export function WordsModule() {
                     key={g.label}
                     type="button"
                     onClick={() => { setGroupIdx(i); applyQueue(g.ns, shuffled); }}
-                    className={cn("rounded-full px-3.5 py-1.5 text-xs font-bold transition active:scale-95", groupIdx === i ? "bg-sky-500 text-white" : "bg-sky-50 text-sky-800")}
+                    className={cn("rounded-full px-3.5 py-1.5 text-xs font-bold transition active:scale-95", groupIdx === i ? "bg-primary text-on-primary" : "bg-tint text-primary")}
                   >
                     {g.label}
                   </button>
@@ -778,16 +827,16 @@ export function WordsModule() {
             ) : null}
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <div className="flex overflow-hidden rounded-full border border-sky-200">
+              <div className="flex overflow-hidden rounded-full border border-line">
                 {(["en2zh", "zh2en"] as Mode[]).map((m) => (
-                  <button key={m} type="button" onClick={() => { setMode(m); setFlipped(false); }} className={cn("px-4 py-2 text-sm font-bold transition active:scale-95", mode === m ? "bg-[linear-gradient(135deg,#82c7ff,#ff9fe6)] text-white" : "bg-white/70 text-sky-900/65")}>
+                  <button key={m} type="button" onClick={() => { setMode(m); setFlipped(false); }} className={cn("px-4 py-2 text-sm font-bold transition active:scale-95", mode === m ? "bg-primary text-on-primary" : "bg-card text-ink-soft")}>
                     {m === "en2zh" ? "英 → 中" : "中 → 英"}
                   </button>
                 ))}
               </div>
-              <div className="flex overflow-hidden rounded-full border border-sky-200">
+              <div className="flex overflow-hidden rounded-full border border-line">
                 {(["fast", "normal"] as Pace[]).map((p) => (
-                  <button key={p} type="button" onClick={() => { if (p !== pace) void saveSettings({ paceMode: p }); }} className={cn("px-4 py-2 text-sm font-bold transition active:scale-95", pace === p ? "bg-[linear-gradient(135deg,#82c7ff,#ff9fe6)] text-white" : "bg-white/70 text-sky-900/65")}>
+                  <button key={p} type="button" onClick={() => { if (p !== pace) void saveSettings({ paceMode: p }); }} className={cn("px-4 py-2 text-sm font-bold transition active:scale-95", pace === p ? "bg-primary text-on-primary" : "bg-card text-ink-soft")}>
                     {p === "fast" ? "快速" : "常规"}
                   </button>
                 ))}
@@ -795,61 +844,61 @@ export function WordsModule() {
               <button
                 type="button"
                 onClick={() => { const next = !shuffled; setShuffled(next); if (study) { const baseNs = groupIdx >= 0 && study.groups ? study.groups[groupIdx].ns : study.base; applyQueue(next ? shuffleArr(baseNs) : baseNs, false); } }}
-                className={cn("inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-bold transition active:scale-95", shuffled ? "border-pink-300 bg-pink-100 text-pink-600" : "border-sky-200 bg-white/70 text-sky-900/65")}
+                className={cn("inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-bold transition active:scale-95", shuffled ? "border-pink/30 bg-pink-tint text-pink" : "border-line bg-card text-ink-soft")}
               >
                 <Shuffle size={15} /> 随机打乱 {shuffled ? "开" : "关"}
               </button>
-              <span className="ml-auto text-sm text-sky-900/55">{queue.length ? `${index + 1} / ${queue.length}` : "0 / 0"}</span>
+              <span className="ml-auto text-sm text-ink-faint">{queue.length ? `${index + 1} / ${queue.length}` : "0 / 0"}</span>
             </div>
-            <p className="mt-2 text-xs text-sky-900/45">节奏：快速 = 标记后自动下一张；常规 = 标记后停留，点「下一个」继续。</p>
+            <p className="mt-2 text-xs text-ink-faint">节奏：快速 = 标记后自动下一张；常规 = 标记后停留，点「下一个」继续。</p>
 
             {finished ? (
-              <div className="relative mt-8 overflow-hidden rounded-[24px] bg-[linear-gradient(135deg,#e0f2fe,#ffe4f3)] px-6 py-12 text-center">
-                <p className="text-3xl font-black text-sky-950">这一组背完啦 🎉</p>
-                <p className="mt-3 text-sm text-sky-900/62">标记都已{loggedIn ? "同步保存" : "存到本机（登录后可同步）"}，回计划页看看进度环涨了多少。</p>
+              <div className="relative mt-8 overflow-hidden rounded-card bg-tint px-6 py-12 text-center">
+                <p className="text-3xl font-bold text-ink">这一组背完啦 🎉</p>
+                <p className="mt-3 text-sm text-ink-soft">标记都已{loggedIn ? "同步保存" : "存到本机（登录后可同步）"}，回计划页看看进度环涨了多少。</p>
                 <div className="mt-6 flex flex-wrap justify-center gap-2">
-                  <button type="button" onClick={() => { const weak = queue.filter((n) => { const s = progress.get(n)?.status; return s === "fuzzy" || s === "unknown"; }); if (weak.length) applyQueue(weak, shuffled); }} className="rounded-full bg-amber-400 px-5 py-2.5 text-sm font-bold text-white transition active:scale-95">
+                  <button type="button" onClick={() => { const weak = queue.filter((n) => { const s = progress.get(n)?.status; return s === "fuzzy" || s === "unknown"; }); if (weak.length) applyQueue(weak, shuffled); }} className="rounded-full border border-warn/30 bg-warn-tint px-5 py-2.5 text-sm font-bold text-warn transition active:scale-95">
                     只重背本组薄弱
                   </button>
-                  <button type="button" onClick={() => applyQueue(queue, shuffled)} className="rounded-full bg-white/85 px-5 py-2.5 text-sm font-bold text-sky-900 transition active:scale-95">再来一遍</button>
-                  <button type="button" onClick={() => setView("home")} className="rounded-full bg-[linear-gradient(135deg,#82c7ff,#ff9fe6)] px-5 py-2.5 text-sm font-bold text-white transition active:scale-95">回计划页</button>
+                  <button type="button" onClick={() => applyQueue(queue, shuffled)} className="rounded-full bg-card px-5 py-2.5 text-sm font-bold text-ink-soft transition active:scale-95">再来一遍</button>
+                  <button type="button" onClick={() => setView("home")} className="rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-on-primary transition active:scale-95">回计划页</button>
                 </div>
               </div>
             ) : current ? (
               <>
-                <div className="mt-6 [perspective:1200px]">
+                <div key={`${index}-${current.n}`} className="word-card-in mt-6 [perspective:1200px]">
                   <div
                     role="button"
                     tabIndex={0}
                     aria-label="点击翻卡"
                     onClick={() => setFlipped((v) => !v)}
                     onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setFlipped((v) => !v); } }}
-                    className="relative h-72 w-full cursor-pointer select-none transition-transform duration-300 ease-out [transform-style:preserve-3d]"
+                    className="relative h-72 w-full cursor-pointer select-none transition-transform duration-500 ease-soft [transform-style:preserve-3d]"
                     style={{ transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)" }}
                   >
-                    <div className="absolute inset-0 grid place-items-center rounded-[24px] border border-sky-100 bg-[linear-gradient(150deg,#ffffff,#eaf6ff_55%,#ffeef9)] p-8 shadow-[0_18px_44px_rgba(72,142,195,0.16)] [backface-visibility:hidden]">
+                    <div className="absolute inset-0 grid place-items-center rounded-card border border-line bg-tint p-8 [backface-visibility:hidden]">
                       <button
                         type="button"
                         aria-label="收藏"
                         onClick={(e) => { e.stopPropagation(); toggleFav(current.n); }}
-                        className={cn("absolute right-5 top-5 grid size-10 place-items-center rounded-full transition active:scale-90", currentRow?.favourite ? "bg-pink-100 text-pink-500" : "bg-sky-50 text-sky-300 hover:text-pink-400")}
+                        className={cn("absolute right-5 top-5 grid size-10 place-items-center rounded-full transition active:scale-90", currentRow?.favourite ? "bg-pink-tint text-pink" : "bg-card text-ink-faint hover:text-pink")}
                       >
                         <Star size={19} weight={currentRow?.favourite ? "fill" : "regular"} />
                       </button>
-                      <span className="absolute left-5 top-5 rounded-full bg-sky-100 px-2.5 py-0.5 text-xs text-sky-700">#{current.n} · 第{pageOf(current.n)}页 · Day {dayOf(current.n)}</span>
+                      <span className="absolute left-5 top-5 rounded-full bg-card px-2.5 py-1 text-xs text-ink-soft">#{current.n} · 第{pageOf(current.n)}页 · Day {dayOf(current.n)}</span>
                       {currentRow?.status ? <span className={cn("absolute left-5 top-14 rounded-full px-3 py-1 text-xs font-bold", STATUS_META[currentRow.status].chip)}>已标记：{STATUS_META[currentRow.status].label} · 复习 {currentRow.reviewCount} 次</span> : null}
                       {mode === "en2zh" ? (
-                        <p className="text-center text-4xl font-black tracking-tight text-sky-950 md:text-5xl">{current.word}</p>
+                        <p className="text-center text-5xl font-bold tracking-tight text-ink md:text-6xl">{current.word}</p>
                       ) : (
-                        <div className="text-center text-lg font-bold leading-8 text-sky-950">
+                        <div className="text-center text-lg font-bold leading-8 text-ink">
                           {current.meaning.split("\n").map((line, i) => (<p key={i}>{line}</p>))}
                         </div>
                       )}
-                      <span className="absolute bottom-5 text-xs text-sky-900/40">点击卡片翻面</span>
+                      <span className="absolute bottom-5 text-xs text-ink-faint">点击卡片或按空格翻面</span>
                     </div>
-                    <div className="absolute inset-0 overflow-y-auto rounded-[24px] border border-pink-100 bg-[linear-gradient(150deg,#ffffff,#ffeef9_55%,#eaf6ff)] p-8 shadow-[0_18px_44px_rgba(255,159,230,0.16)] [backface-visibility:hidden] [transform:rotateY(180deg)]">
-                      <p className="text-2xl font-black text-sky-950">{current.word}</p>
-                      <div className="mt-3 space-y-1.5 text-base leading-7 text-sky-900/80">
+                    <div className="absolute inset-0 overflow-y-auto rounded-card border border-pink/30 bg-pink-tint p-8 [backface-visibility:hidden] [transform:rotateY(180deg)]">
+                      <p className="text-2xl font-bold text-ink">{current.word}</p>
+                      <div className="mt-3 space-y-1.5 text-base leading-7 text-ink-soft">
                         {current.meaning.split("\n").map((line, i) => (<p key={i}>{line}</p>))}
                       </div>
                       {currentRow?.status ? <span className={cn("mt-4 inline-block rounded-full px-3 py-1 text-xs font-bold", STATUS_META[currentRow.status].chip)}>已标记：{STATUS_META[currentRow.status].label} · 复习 {currentRow.reviewCount} 次</span> : null}
@@ -859,35 +908,36 @@ export function WordsModule() {
 
                 <div className="mt-6 grid grid-cols-3 gap-3">
                   {(["unknown", "fuzzy", "known"] as Status[]).map((s) => (
-                    <button key={s} type="button" onClick={() => mark(s)} className={cn("rounded-2xl py-3.5 text-sm font-black shadow-sm transition duration-150 hover:-translate-y-0.5 active:scale-95", STATUS_META[s].btn)}>
+                    <button key={s} type="button" onClick={() => mark(s)} className={cn("rounded-box border py-4 font-bold transition-[transform,border-color] duration-150 active:scale-95", STATUS_META[s].btn)}>
                       {STATUS_META[s].label}
+                      <kbd aria-hidden="true" className="ml-2 hidden font-sans text-xs font-medium opacity-70 lg:inline">{STATUS_META[s].key}</kbd>
                     </button>
                   ))}
                 </div>
                 <div className="mt-4 flex items-center justify-between">
-                  <button type="button" disabled={index === 0} onClick={() => { setIndex(index - 1); setFlipped(false); }} className="rounded-full border border-sky-200 bg-white/72 px-4 py-2 text-sm text-sky-900/70 transition active:scale-95 disabled:opacity-40">← 上一张</button>
-                  <button type="button" onClick={() => { if (index + 1 >= queue.length) { setFinished(true); setCelebrate(true); void flush(); } else { setIndex(index + 1); setFlipped(false); } }} className={cn("rounded-full px-4 py-2 text-sm transition active:scale-95", pace === "normal" ? "bg-[linear-gradient(135deg,#82c7ff,#ff9fe6)] font-bold text-white shadow-[0_10px_26px_rgba(105,175,226,0.35)]" : "border border-sky-200 bg-white/72 text-sky-900/70")}>{pace === "normal" ? "下一个 →" : "跳过 →"}</button>
+                  <button type="button" disabled={index === 0} onClick={goPrev} className="rounded-full border border-line bg-card px-4 py-2 text-sm text-ink-soft transition active:scale-95 disabled:opacity-40">← 上一张</button>
+                  <button type="button" onClick={goNext} className={cn("rounded-full px-4 py-2 text-sm transition active:scale-95", pace === "normal" ? "bg-primary font-bold text-on-primary" : "border border-line bg-card text-ink-soft")}>{pace === "normal" ? "下一个 →" : "跳过 →"}</button>
                 </div>
               </>
             ) : (
-              <p className="mt-10 text-center text-sky-900/55">这一组暂时没有单词，去计划页挑一天开始吧。</p>
+              <p className="mt-10 text-center text-ink-faint">这一组暂时没有单词，去计划页挑一天开始吧。</p>
             )}
           </div>
         </section>
       ) : null}
 
       {view === "list" ? (
-        <section className="mt-8 rounded-[28px] border border-white/75 bg-white/78 p-6 shadow-[0_16px_46px_rgba(72,142,195,0.12)] backdrop-blur-xl">
+        <section className="mt-8 rounded-card border border-line bg-card p-6">
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative min-w-56 flex-1">
-              <MagnifyingGlass size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sky-400" />
-              <input value={query} onChange={(e) => { setQuery(e.target.value); setShown(150); }} placeholder="搜索英文或中文释义…" className="glass-input w-full rounded-full py-2.5 pl-10 pr-4 text-sm" />
+              <MagnifyingGlass size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
+              <input value={query} onChange={(e) => { setQuery(e.target.value); setShown(150); }} placeholder="搜索英文或中文释义…" className="field w-full rounded-full py-2.5 pl-10 pr-4 text-sm" />
             </div>
-            <select value={listDay} onChange={(e) => setListDay(Number(e.target.value))} className="glass-input rounded-full px-4 py-2.5 text-sm">
+            <select value={listDay} onChange={(e) => setListDay(Number(e.target.value))} className="field rounded-full px-4 py-2.5 text-sm">
               <option value={0}>全部天数</option>
               {PLAN.map((p) => (<option key={p.day} value={p.day}>Day {p.day}</option>))}
             </select>
-            <select value={listFilter} onChange={(e) => setListFilter(e.target.value as typeof listFilter)} className="glass-input rounded-full px-4 py-2.5 text-sm">
+            <select value={listFilter} onChange={(e) => setListFilter(e.target.value as typeof listFilter)} className="field rounded-full px-4 py-2.5 text-sm">
               <option value="all">全部状态</option>
               <option value="known">记住</option>
               <option value="fuzzy">模糊</option>
@@ -895,7 +945,7 @@ export function WordsModule() {
               <option value="unmarked">未标记</option>
               <option value="fav">★ 收藏</option>
             </select>
-            <span className="text-sm text-sky-900/55">{filtered.length} 词 · 点一行直接跳去背</span>
+            <span className="text-sm text-ink-faint">{filtered.length} 词 · 点一行直接跳去背</span>
           </div>
           <div className="mt-5 grid gap-1.5">
             {filtered.slice(0, shown).map((w) => {
@@ -905,18 +955,18 @@ export function WordsModule() {
                   key={w.n}
                   type="button"
                   onClick={() => openStudy({ id: "from-list", title: "词表自测", subtitle: `从 #${w.n} ${w.word} 开始`, base: filtered.map((f) => f.n) }, filtered.findIndex((f) => f.n === w.n))}
-                  className="grid grid-cols-[52px_150px_1fr_auto] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition hover:bg-sky-50 active:scale-[0.995] max-sm:grid-cols-[40px_110px_1fr_auto]"
+                  className="cv-row grid grid-cols-[52px_150px_1fr_auto] items-center gap-3 rounded-box px-3.5 py-2.5 text-left transition hover:bg-tint active:scale-[0.995] max-sm:grid-cols-[40px_110px_1fr_auto]"
                 >
-                  <span className="text-xs text-sky-900/42">#{w.n}</span>
-                  <span className="truncate font-bold text-sky-950">{w.word} {row?.favourite ? <span className="text-pink-500">★</span> : null}</span>
-                  <span className="truncate text-sm text-sky-900/62">{w.meaning.replace(/\n/g, " ")}</span>
-                  {row?.status ? <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold", STATUS_META[row.status].chip)}>{STATUS_META[row.status].label}</span> : <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs text-sky-900/40">未标记</span>}
+                  <span className="text-xs text-ink-faint">#{w.n}</span>
+                  <span className="truncate font-bold text-ink">{w.word} {row?.favourite ? <span className="text-pink">★</span> : null}</span>
+                  <span className="truncate text-sm text-ink-soft">{w.meaning.replace(/\n/g, " ")}</span>
+                  {row?.status ? <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold", STATUS_META[row.status].chip)}>{STATUS_META[row.status].label}</span> : <span className="rounded-full bg-tint px-2.5 py-0.5 text-xs text-ink-faint">未标记</span>}
                 </button>
               );
             })}
           </div>
           {filtered.length > shown ? (
-            <button type="button" onClick={() => setShown((s) => s + 200)} className="mt-5 w-full rounded-full border border-sky-200 bg-white/72 py-3 text-sm font-bold text-sky-900 transition active:scale-[0.99] hover:bg-white">
+            <button type="button" onClick={() => setShown((s) => s + 200)} className="mt-5 w-full rounded-full border border-line bg-card py-3 text-sm font-bold text-ink-soft transition active:scale-[0.99] hover:bg-tint">
               显示更多（剩 {filtered.length - shown}）
             </button>
           ) : null}
@@ -961,64 +1011,64 @@ function Leaderboard({ loggedIn, myName }: { loggedIn: boolean; myName: string }
 
   if (!loggedIn) {
     return (
-      <section className="mt-8 rounded-[28px] border border-white/75 bg-white/78 px-6 py-14 text-center shadow backdrop-blur-xl">
-        <Trophy size={40} weight="fill" className="mx-auto text-amber-400" />
-        <p className="mt-4 text-xl font-black text-sky-950">登录后就能看排行榜啦</p>
-        <p className="mt-2 text-sm text-sky-900/60">所有登录并开始背诵的同学都会出现在这里，进度实时更新、退出也不会丢。</p>
-        <Link href="/login" className="mt-6 inline-block rounded-full bg-[linear-gradient(135deg,#82c7ff,#ff9fe6)] px-6 py-3 text-sm font-bold text-white shadow transition active:scale-95">去登录</Link>
+      <section className="mt-8 rounded-card border border-line bg-card px-6 py-14 text-center">
+        <Trophy size={40} weight="fill" className="mx-auto text-warn" />
+        <p className="mt-4 text-xl font-bold text-ink">登录后就能看排行榜啦</p>
+        <p className="mt-2 text-sm text-ink-soft">所有登录并开始背诵的同学都会出现在这里，进度实时更新、退出也不会丢。</p>
+        <Link href="/login" className="mt-6 inline-block rounded-full bg-primary px-6 py-3 text-sm font-bold text-on-primary transition active:scale-95">去登录</Link>
       </section>
     );
   }
 
   return (
-    <section className="mt-8 rounded-[28px] border border-white/75 bg-white/78 p-6 shadow-[0_16px_46px_rgba(72,142,195,0.12)] backdrop-blur-xl">
+    <section className="mt-8 rounded-card border border-line bg-card p-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-black text-sky-950"><Crown size={21} weight="fill" className="text-amber-500" /> 背单词排行榜</h2>
-        <span className="text-xs text-sky-900/50">按「记住」数排名 · 每 30 秒自动刷新{updatedAt ? ` · 更新于 ${updatedAt}` : ""}</span>
-        <button type="button" onClick={() => void load()} className="ml-auto rounded-full border border-sky-200 bg-white/72 px-4 py-1.5 text-xs font-bold text-sky-900 transition active:scale-95 hover:bg-white">刷新</button>
+        <h2 className="flex items-center gap-2 text-xl font-bold text-ink"><Crown size={21} weight="fill" className="text-warn" /> 背单词排行榜</h2>
+        <span className="text-xs text-ink-faint">按「记住」数排名 · 每 30 秒自动刷新{updatedAt ? ` · 更新于 ${updatedAt}` : ""}</span>
+        <button type="button" onClick={() => void load()} className="ml-auto rounded-full border border-line bg-card px-4 py-1.5 text-xs font-bold text-ink-soft transition active:scale-95 hover:bg-tint">刷新</button>
       </div>
-      {state === "loading" ? <p className="mt-8 text-center text-sm text-sky-900/55">加载中…</p> : null}
-      {state === "error" ? <p className="mt-8 text-center text-sm text-rose-500">排行榜加载失败，点刷新再试试。</p> : null}
-      {state === "ok" && !entries.length ? <p className="mt-8 text-center text-sm text-sky-900/55">还没有人开始背诵，来当第一名吧，{myName}！</p> : null}
+      {state === "loading" ? <p className="mt-8 text-center text-sm text-ink-faint">加载中…</p> : null}
+      {state === "error" ? <p className="mt-8 text-center text-sm text-bad">排行榜加载失败，点刷新再试试。</p> : null}
+      {state === "ok" && !entries.length ? <p className="mt-8 text-center text-sm text-ink-faint">还没有人开始背诵，来当第一名吧，{myName}！</p> : null}
       <div className="mt-5 grid gap-2.5">
         {entries.map((entry) => (
           <div
             key={entry.userId}
             className={cn(
-              "rounded-[22px] border p-4 transition duration-200 hover:-translate-y-0.5",
-              entry.isMe ? "border-pink-200 bg-[linear-gradient(135deg,#f0f9ff,#fff1f9)] shadow-[0_12px_30px_rgba(255,159,230,0.18)]" : "border-sky-100 bg-white/65"
+              "rounded-card border p-4 transition duration-200 hover:-translate-y-0.5",
+              entry.isMe ? "border-pink/30 bg-tint" : "border-line bg-card"
             )}
           >
             <div className="flex flex-wrap items-center gap-3">
-              <span className={cn("grid size-9 shrink-0 place-items-center rounded-full text-sm font-black", entry.rank === 1 ? "bg-amber-300 text-white" : entry.rank === 2 ? "bg-slate-300 text-white" : entry.rank === 3 ? "bg-orange-300 text-white" : "bg-sky-100 text-sky-700")}>
+              <span className={cn("grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold", entry.rank === 1 ? "bg-[#ffd166] text-[#3a2a05]" : entry.rank === 2 ? "bg-[#d5deec] text-[#24324d]" : entry.rank === 3 ? "bg-[#f3b48a] text-[#40210c]" : "bg-tint text-primary")}>
                 {entry.rank}
               </span>
-              <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[linear-gradient(135deg,#d5f0ff,#ffe2f4)] text-sm font-black text-sky-900">
+              <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-tint text-sm font-bold text-ink-soft">
                 {entry.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={entry.avatarUrl} alt="" className="size-full object-cover" />
                 ) : (entry.displayName.slice(0, 1))}
               </span>
               <div className="min-w-32">
-                <p className="font-black text-sky-950">{entry.displayName} {entry.isMe ? <span className="ml-1 rounded-full bg-pink-100 px-2 py-0.5 text-[11px] font-bold text-pink-600">我</span> : null}</p>
-                <p className="text-xs text-sky-900/50">@{entry.username} · 学习 {entry.studyDays} 天{entry.streak > 0 ? ` · 连燃 ${entry.streak} 天 🔥` : ""}</p>
+                <p className="font-bold text-ink">{entry.displayName} {entry.isMe ? <span className="ml-1 rounded-full bg-pink-tint px-2 py-0.5 text-[11px] font-bold text-pink">我</span> : null}</p>
+                <p className="text-xs text-ink-faint">@{entry.username} · 学习 {entry.studyDays} 天{entry.streak > 0 ? ` · 连燃 ${entry.streak} 天 🔥` : ""}</p>
               </div>
               <div className="ml-auto flex flex-wrap gap-1.5 text-xs">
-                <span className="rounded-full bg-emerald-100 px-2.5 py-1 font-bold text-emerald-700">记住 {entry.known}</span>
-                <span className="rounded-full bg-amber-100 px-2.5 py-1 font-bold text-amber-700">模糊 {entry.fuzzy}</span>
-                <span className="rounded-full bg-rose-100 px-2.5 py-1 font-bold text-rose-600">没记住 {entry.unknown}</span>
-                <span className="rounded-full bg-pink-100 px-2.5 py-1 font-bold text-pink-600">★ {entry.favourites}</span>
+                <span className="rounded-full bg-ok-tint px-2.5 py-1 font-bold text-ok">记住 {entry.known}</span>
+                <span className="rounded-full bg-warn-tint px-2.5 py-1 font-bold text-warn">模糊 {entry.fuzzy}</span>
+                <span className="rounded-full bg-bad-tint px-2.5 py-1 font-bold text-bad">没记住 {entry.unknown}</span>
+                <span className="rounded-full bg-pink-tint px-2.5 py-1 font-bold text-pink">★ {entry.favourites}</span>
               </div>
-              <span className="text-sm font-black text-sky-950">{entry.percent}%</span>
+              <span className="text-sm font-bold text-ink">{entry.percent}%</span>
             </div>
-            <div className="mt-3 h-3 overflow-hidden rounded-full bg-sky-100">
-              <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${entry.percent}%`, background: `linear-gradient(90deg, ${entry.barColor}, #ff9fe6)` }} />
+            <div className="mt-3 h-3 overflow-hidden rounded-full bg-tint">
+              <div className="bar-fill" style={{ transform: `scaleX(${entry.percent / 100})`, background: `linear-gradient(90deg, ${entry.barColor}, #ff9fe6)` }} />
             </div>
-            <p className="mt-1.5 text-right text-[11px] text-sky-900/45">{entry.marked} / 880 已标记</p>
+            <p className="mt-1.5 text-right text-[11px] text-ink-faint">{entry.marked} / 880 已标记</p>
           </div>
         ))}
       </div>
-      <p className="mt-5 flex items-center gap-1.5 text-xs text-sky-900/48"><ChartBar size={14} /> 排行榜实时读取最新保存进度；在「7 天计划」页可以换自己进度条的颜色。</p>
+      <p className="mt-5 flex items-center gap-1.5 text-xs text-ink-faint"><ChartBar size={14} /> 排行榜实时读取最新保存进度；在「7 天计划」页可以换自己进度条的颜色。</p>
     </section>
   );
 }

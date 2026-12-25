@@ -1,7 +1,7 @@
 "use client";
 
 import { getImageProps } from "next/image";
-import { type SyntheticEvent, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 type FramePictureProps = {
   alt: string;
@@ -9,13 +9,6 @@ type FramePictureProps = {
   mobileSrc: string;
   eager?: boolean;
 };
-
-function decodeOnLoad(event: SyntheticEvent<HTMLImageElement>) {
-  const image = event.currentTarget;
-  if (typeof image.decode === "function") {
-    image.decode().catch(() => undefined);
-  }
-}
 
 function FramePicture({ alt, desktopSrc, mobileSrc, eager = false }: FramePictureProps) {
   const desktop = useMemo(
@@ -25,7 +18,7 @@ function FramePicture({ alt, desktopSrc, mobileSrc, eager = false }: FramePictur
         alt,
         width: 640,
         height: 800,
-        sizes: "(max-width: 768px) 72vw, 320px",
+        sizes: "380px",
       }).props,
     [alt, desktopSrc]
   );
@@ -37,7 +30,7 @@ function FramePicture({ alt, desktopSrc, mobileSrc, eager = false }: FramePictur
         alt,
         width: 720,
         height: 900,
-        sizes: "72vw",
+        sizes: "74vw",
       }).props,
     [alt, mobileSrc]
   );
@@ -50,8 +43,7 @@ function FramePicture({ alt, desktopSrc, mobileSrc, eager = false }: FramePictur
         alt={alt}
         loading={eager ? "eager" : "lazy"}
         decoding="async"
-        className="hero-flip-image"
-        onLoad={decodeOnLoad}
+        fetchPriority={eager ? "high" : "auto"}
       />
     </picture>
   );
@@ -61,22 +53,23 @@ export function HeroFlipFrame() {
   const [flipped, setFlipped] = useState(false);
   const [hasBackImage, setHasBackImage] = useState(false);
 
-  function toggleFrame() {
-    setHasBackImage(true);
-    setFlipped((value) => !value);
-  }
-
   return (
     <button
       type="button"
-      className={`hero-flip-frame ${flipped ? "is-flipped" : ""}`}
+      className="hero-deck"
+      data-flipped={flipped}
       aria-label="翻转蓝水梦尘画框"
       aria-pressed={flipped}
-      onClick={toggleFrame}
+      // 指针靠近时才预载背面，翻牌时不用等
+      onPointerEnter={() => setHasBackImage(true)}
+      onFocus={() => setHasBackImage(true)}
+      onClick={() => {
+        setHasBackImage(true);
+        setFlipped((value) => !value);
+      }}
     >
-      <span className="pointer-events-none absolute inset-2 z-10 rounded-[22px] border border-white/70 shadow-[inset_0_0_0_1px_rgba(92,155,202,0.14)]" />
-      <span className="hero-flip-frame-inner">
-        <span className="hero-flip-face hero-flip-front">
+      <span className="hero-card">
+        <span className="hero-face">
           <FramePicture
             alt="蓝水梦尘主视觉画框"
             desktopSrc="/images/ui/lan-profile-card.webp"
@@ -84,16 +77,14 @@ export function HeroFlipFrame() {
             eager
           />
         </span>
-        <span className="hero-flip-face hero-flip-back">
+        <span className="hero-face hero-face-back">
           {hasBackImage ? (
             <FramePicture
               alt="腐竹主视觉画框"
               desktopSrc="/images/ui/lan-profile-card-flip.webp"
               mobileSrc="/images/ui/lan-profile-card-flip-mobile.webp"
             />
-          ) : (
-            <span className="hero-flip-empty" aria-hidden="true" />
-          )}
+          ) : null}
         </span>
       </span>
     </button>

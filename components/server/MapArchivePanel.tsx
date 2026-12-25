@@ -1,5 +1,4 @@
 import { Compass, MapPin, ShieldCheck, Strategy } from "@phosphor-icons/react/dist/ssr";
-import { GlassPanel } from "@/components/layout/GlassPanel";
 
 const archive = [
   { icon: Compass, label: "地图类型", value: "未来遗构 / 探索" },
@@ -10,22 +9,19 @@ const archive = [
 
 export function MapArchivePanel() {
   return (
-    <GlassPanel className="p-5">
+    <div className="panel p-6">
       <p className="text-lg font-bold">地图档案</p>
-      <div className="mt-5 grid gap-3">
-        {archive.map((item) => {
-          const Icon = item.icon;
-          return (
-            <div key={item.label} className="rounded-2xl border border-sky-200/60 bg-white/64 p-4">
-              <div className="flex items-center gap-2 text-sm text-dream-blue">
-                <Icon size={18} />
-                {item.label}
-              </div>
-              <p className="mt-2 text-sm font-semibold text-sky-950">{item.value}</p>
-            </div>
-          );
-        })}
-      </div>
-    </GlassPanel>
+      <dl className="mt-5 grid gap-5">
+        {archive.map(({ icon: Icon, label, value }) => (
+          <div key={label} className="grid grid-cols-[2.75rem_1fr] items-center gap-x-4">
+            <span className="row-span-2 grid size-11 place-items-center rounded-box bg-tint text-primary">
+              <Icon size={20} />
+            </span>
+            <dt className="text-sm text-ink-soft">{label}</dt>
+            <dd className="font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

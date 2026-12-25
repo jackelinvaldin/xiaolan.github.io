@@ -19,30 +19,35 @@ export function RegisterPanel() {
     setError("");
     setLoading(true);
 
-    const response = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, displayName, password })
-    });
-    const data = (await response.json()) as { error?: string };
-    setLoading(false);
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, displayName, password })
+      });
+      const data = (await response.json()) as { error?: string };
 
-    if (!response.ok) {
-      setError(data.error ?? "注册失败");
-      return;
+      if (!response.ok) {
+        setError(data.error ?? "注册失败");
+        return;
+      }
+
+      router.push("/profile");
+      router.refresh();
+    } catch {
+      setError("网络异常，请稍后再试");
+    } finally {
+      setLoading(false);
     }
-
-    router.push("/profile");
-    router.refresh();
   }
 
   return (
-    <GlassPanel className="mx-auto max-w-3xl p-6 md:p-8">
+    <GlassPanel className="mx-auto max-w-lg p-6 md:p-9">
       <div className="flex items-center gap-3">
-        <UserPlus size={28} className="text-dream-blue" />
+        <UserPlus size={28} className="text-primary" />
         <div>
-          <h1 className="text-3xl font-black md:text-5xl">注册成员</h1>
-          <p className="mt-2 text-sm text-sky-900/62">注册账号会成为普通成员。管理员账号不开放注册。</p>
+          <h1 className="text-3xl font-bold md:text-4xl">注册成员</h1>
+          <p className="mt-2 text-sm text-ink-soft">注册账号会成为普通成员。管理员账号不开放注册。</p>
         </div>
       </div>
       <form className="mt-8 grid gap-5" onSubmit={submit}>
@@ -52,7 +57,7 @@ export function RegisterPanel() {
             value={username}
             onChange={(event) => setUsername(event.target.value)}
             autoComplete="username"
-            className="glass-input h-12 rounded-2xl px-4"
+            className="field h-12 rounded-box px-4"
           />
         </label>
         <label className="grid gap-2">
@@ -60,7 +65,7 @@ export function RegisterPanel() {
           <input
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
-            className="glass-input h-12 rounded-2xl px-4"
+            className="field h-12 rounded-box px-4"
           />
         </label>
         <label className="grid gap-2">
@@ -70,20 +75,20 @@ export function RegisterPanel() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="new-password"
-            className="glass-input h-12 rounded-2xl px-4"
+            className="field h-12 rounded-box px-4"
           />
         </label>
-        {error ? <p className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p> : null}
+        {error ? <p role="alert" className="rounded-box border border-bad/30 bg-bad-tint p-3 text-sm text-bad">{error}</p> : null}
         <button
           type="submit"
           disabled={loading}
-          className="min-h-12 rounded-full border border-sky-200/70 bg-white/76 px-6 font-bold text-sky-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_18px_46px_rgba(82,145,198,0.14)] backdrop-blur-2xl transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-primary"
         >
           {loading ? "注册中..." : "注册普通成员"}
         </button>
-        <p className="text-sm text-sky-900/62">
+        <p className="text-sm text-ink-soft">
           已有账号？{" "}
-          <Link href="/login" className="font-semibold text-dream-blue">
+          <Link href="/login" className="font-semibold text-primary">
             去登录
           </Link>
         </p>

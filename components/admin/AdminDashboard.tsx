@@ -192,9 +192,9 @@ export function AdminDashboard() {
   if (!canAccessAdmin(role)) {
     return (
       <GlassPanel className="mx-auto max-w-3xl p-8">
-        <ShieldCheck size={36} className="text-starlight-pink" />
-        <h1 className="mt-5 text-4xl font-black text-sky-950">管理员后台</h1>
-        <p className="mt-4 text-base leading-8 text-sky-900/68">
+        <ShieldCheck size={36} className="text-pink" />
+        <h1 className="mt-5 text-4xl font-bold text-ink">管理员后台</h1>
+        <p className="mt-4 text-base leading-8 text-ink-soft">
           当前身份是{roleLabels[role]}。此页面仅管理员可见，请登录你配置的管理员账号。
         </p>
         <div className="mt-7">
@@ -392,13 +392,13 @@ export function AdminDashboard() {
       <GlassPanel className="p-7">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-sm font-semibold text-sky-700">管理员：{displayName}</p>
-            <h1 className="mt-2 text-4xl font-black text-sky-950 md:text-6xl">后台管理</h1>
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-sky-900/66">
+            <p className="text-sm font-semibold text-primary">管理员：{displayName}</p>
+            <h1 className="mt-2 text-4xl font-bold text-ink md:text-6xl">后台管理</h1>
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-ink-soft">
               用于维护公告、社区留言、成员信息和服务器展示入口。界面保持实用，不改动当前数据库结构。
             </p>
           </div>
-          <span className="rounded-full border border-emerald-200 bg-emerald-100 px-4 py-2 text-sm font-bold text-emerald-800">
+          <span className="rounded-full border border-ok/30 bg-ok-tint px-4 py-2 text-sm font-bold text-ok">
             {mode === "demo" ? "演示模式" : "数据库已连接"}
           </span>
         </div>
@@ -411,11 +411,11 @@ export function AdminDashboard() {
             <a
               key={module.title}
               href={module.href}
-              className="glass-panel hover-flip-card rounded-[28px] p-5"
+              className="panel panel-hover rounded-card p-5"
             >
-              <Icon size={26} className="text-starlight-pink" />
-              <p className="mt-4 text-sm font-semibold text-sky-900/62">{module.title}</p>
-              <p className="mt-2 text-4xl font-black text-sky-950">{loading ? "..." : module.count}</p>
+              <Icon size={26} className="text-pink" />
+              <p className="mt-4 text-sm font-semibold text-ink-soft">{module.title}</p>
+              <p className="mt-2 text-4xl font-bold text-ink">{loading ? "..." : module.count}</p>
             </a>
           );
         })}
@@ -424,12 +424,12 @@ export function AdminDashboard() {
       {(notice || error) && (
         <div className="grid gap-3">
           {notice ? (
-            <div className="rounded-3xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-semibold text-emerald-800">
+            <div className="rounded-card border border-ok/30 bg-ok-tint px-5 py-4 text-sm font-semibold text-ok">
               {notice}
             </div>
           ) : null}
           {error ? (
-            <div className="rounded-3xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-semibold text-rose-700">
+            <div className="rounded-card border border-bad/30 bg-bad-tint px-5 py-4 text-sm font-semibold text-bad">
               {error}
             </div>
           ) : null}
@@ -440,19 +440,19 @@ export function AdminDashboard() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <div className="flex items-center gap-3">
-              <MegaphoneSimple size={26} className="text-dream-blue" />
-              <h2 className="text-2xl font-bold text-sky-950">
+              <MegaphoneSimple size={26} className="text-primary" />
+              <h2 className="text-2xl font-bold text-ink">
                 {editingAnnouncement ? "编辑公告" : "新增公告"}
               </h2>
             </div>
-            <p className="mt-3 text-sm leading-7 text-sky-900/64">
+            <p className="mt-3 text-sm leading-7 text-ink-soft">
               公告会显示在公告页和首页最新公告区域，置顶公告会优先排序。
             </p>
           </div>
           {editingAnnouncement ? (
             <button
               type="button"
-              className="rounded-full border border-sky-200 bg-white/70 px-4 py-2 text-sm font-semibold text-sky-900 transition hover:bg-white"
+              className="rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink-soft transition hover:bg-tint"
               onClick={resetAnnouncementForm}
             >
               取消编辑
@@ -468,7 +468,7 @@ export function AdminDashboard() {
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 required
-                className="glass-input h-12 rounded-2xl px-4"
+                className="field h-12 rounded-box px-4"
               />
             </label>
             <label className="grid gap-2">
@@ -476,7 +476,7 @@ export function AdminDashboard() {
               <select
                 value={type}
                 onChange={(event) => setType(event.target.value as AnnouncementType)}
-                className="glass-input glass-select h-12 rounded-2xl px-4"
+                className="field field-select h-12 rounded-box px-4"
               >
                 {Object.entries(announcementTypeLabels).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -492,7 +492,7 @@ export function AdminDashboard() {
               value={summary}
               onChange={(event) => setSummary(event.target.value)}
               required
-              className="glass-input h-12 rounded-2xl px-4"
+              className="field h-12 rounded-box px-4"
             />
           </label>
           <label className="grid gap-2">
@@ -502,23 +502,23 @@ export function AdminDashboard() {
               onChange={(event) => setContent(event.target.value)}
               required
               rows={6}
-              className="glass-input rounded-2xl px-4 py-3"
+              className="field rounded-box px-4 py-3"
             />
           </label>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex items-center gap-3 rounded-full border border-sky-200/70 bg-white/64 px-4 py-2 text-sm font-semibold text-sky-900">
+            <label className="inline-flex items-center gap-3 rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink-soft">
               <input
                 type="checkbox"
                 checked={pinned}
                 onChange={(event) => setPinned(event.target.checked)}
-                className="size-4 accent-starlight-pink"
+                className="size-4 accent-primary"
               />
               置顶公告
             </label>
             <button
               type="submit"
               disabled={pending}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[linear-gradient(135deg,#ff9fe6,#a78bfa_52%,#82c7ff)] px-5 font-bold text-[#07101f] shadow-[0_14px_32px_rgba(255,159,230,0.22)] transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-5 font-bold text-on-primary transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <PaperPlaneTilt size={18} weight="fill" />
               {pending ? "保存中..." : editingAnnouncement ? "保存修改" : "发布公告"}
@@ -537,7 +537,7 @@ export function AdminDashboard() {
         />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-y border-sky-100 bg-sky-50/74 text-sky-900/62">
+            <thead className="border-y border-line bg-tint text-ink-soft">
               <tr>
                 <th className="px-5 py-3 font-semibold">标题</th>
                 <th className="px-5 py-3 font-semibold">类型</th>
@@ -549,15 +549,15 @@ export function AdminDashboard() {
             <tbody>
               {filteredAnnouncements.length ? (
                 filteredAnnouncements.map((item) => (
-                  <tr key={item.id} className="border-t border-sky-100/80 text-sky-900/72">
+                  <tr key={item.id} className="border-t border-line text-ink-soft">
                     <td className="px-5 py-4">
-                      <Link href={`/announcements/${item.id}`} className="font-bold text-sky-950 hover:text-sky-700">
+                      <Link href={`/announcements/${item.id}`} className="font-bold text-ink hover:text-primary">
                         {item.title}
                       </Link>
-                      <p className="mt-1 line-clamp-1 text-xs text-sky-900/54">{item.summary}</p>
+                      <p className="mt-1 line-clamp-1 text-xs text-ink-faint">{item.summary}</p>
                     </td>
                     <td className="px-5 py-4">
-                      <span className="glass-chip rounded-full px-3 py-1 text-xs font-semibold">
+                      <span className="chip rounded-full px-3 py-1 text-xs font-semibold">
                         {announcementTypeLabels[item.type]}
                       </span>
                     </td>
@@ -567,7 +567,7 @@ export function AdminDashboard() {
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
-                          className="admin-icon-button"
+                          className="icon-btn"
                           aria-label="编辑公告"
                           onClick={() => startEditAnnouncement(item)}
                         >
@@ -575,7 +575,7 @@ export function AdminDashboard() {
                         </button>
                         <button
                           type="button"
-                          className="admin-icon-button danger"
+                          className="icon-btn danger"
                           aria-label="删除公告"
                           disabled={pending}
                           onClick={() => void deleteAnnouncement(item)}
@@ -604,7 +604,7 @@ export function AdminDashboard() {
         />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] text-left text-sm">
-            <thead className="border-y border-sky-100 bg-sky-50/74 text-sky-900/62">
+            <thead className="border-y border-line bg-tint text-ink-soft">
               <tr>
                 <th className="px-5 py-3 font-semibold">留言</th>
                 <th className="px-5 py-3 font-semibold">作者</th>
@@ -616,15 +616,15 @@ export function AdminDashboard() {
             <tbody>
               {filteredPosts.length ? (
                 filteredPosts.map((item) => (
-                  <tr key={item.id} className="border-t border-sky-100/80 text-sky-900/72">
+                  <tr key={item.id} className="border-t border-line text-ink-soft">
                     <td className="px-5 py-4">
-                      <p className="font-bold text-sky-950">{item.title ?? "社区留言"}</p>
-                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-sky-900/56">{item.content}</p>
+                      <p className="font-bold text-ink">{item.title ?? "社区留言"}</p>
+                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-ink-faint">{item.content}</p>
                     </td>
                     <td className="px-5 py-4">{item.authorName}</td>
                     <td className="px-5 py-4">{categoryLabels[item.category]}</td>
                     <td className="px-5 py-4">
-                      <span className="glass-chip rounded-full px-3 py-1 text-xs font-semibold">
+                      <span className="chip rounded-full px-3 py-1 text-xs font-semibold">
                         {item.visibility === "public" ? "显示中" : "已隐藏"}
                       </span>
                     </td>
@@ -632,7 +632,7 @@ export function AdminDashboard() {
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
-                          className="admin-icon-button"
+                          className="icon-btn"
                           aria-label={item.visibility === "public" ? "隐藏留言" : "显示留言"}
                           disabled={activePostId === item.id}
                           onClick={() => void togglePostVisibility(item)}
@@ -641,7 +641,7 @@ export function AdminDashboard() {
                         </button>
                         <button
                           type="button"
-                          className="admin-icon-button danger"
+                          className="icon-btn danger"
                           aria-label="删除留言"
                           disabled={activePostId === item.id}
                           onClick={() => void deletePost(item)}
@@ -662,20 +662,20 @@ export function AdminDashboard() {
 
       <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <GlassPanel id="users" className="overflow-hidden">
-          <div className="border-b border-sky-100 p-5">
-            <h2 className="text-2xl font-bold text-sky-950">用户 / 成员信息</h2>
-            <p className="mt-2 text-sm text-sky-900/62">
+          <div className="border-b border-line p-5">
+            <h2 className="text-2xl font-bold text-ink">用户 / 成员信息</h2>
+            <p className="mt-2 text-sm text-ink-soft">
               展示当前注册用户和成员身份。用户忘记密码时，可以在这里为对方重置密码（新密码至少 8 位）。
             </p>
             {resetSuccess ? (
-              <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+              <div className="mt-4 rounded-box border border-ok/30 bg-ok-tint px-4 py-3 text-sm font-semibold text-ok">
                 {resetSuccess}
               </div>
             ) : null}
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="border-b border-sky-100 bg-sky-50/74 text-sky-900/62">
+              <thead className="border-b border-line bg-tint text-ink-soft">
                 <tr>
                   <th className="px-5 py-3 font-semibold">昵称</th>
                   <th className="px-5 py-3 font-semibold">账号</th>
@@ -688,14 +688,14 @@ export function AdminDashboard() {
                 {overview.users.length ? (
                   overview.users.map((item) => (
                     <Fragment key={item.id}>
-                      <tr className="border-t border-sky-100/80 text-sky-900/72">
-                        <td className="px-5 py-4 font-bold text-sky-950">{item.displayName}</td>
+                      <tr className="border-t border-line text-ink-soft">
+                        <td className="px-5 py-4 font-bold text-ink">{item.displayName}</td>
                         <td className="px-5 py-4">{item.username}</td>
                         <td className="px-5 py-4">{roleLabels[item.role]}</td>
                         <td className="px-5 py-4">{item.disabled ? "已禁用" : "正常"}</td>
                         <td className="px-5 py-4">
                           {item.isReservedAdmin ? (
-                            <span className="text-xs leading-5 text-sky-900/50">
+                            <span className="text-xs leading-5 text-ink-faint">
                               保留管理员账号，密码由服务器配置管理，不可在此重置
                             </span>
                           ) : mode === "database" ? (
@@ -704,20 +704,20 @@ export function AdminDashboard() {
                               onClick={() =>
                                 resetTargetId === item.id ? cancelResetPassword() : startResetPassword(item)
                               }
-                              className="rounded-full border border-sky-200 bg-white/70 px-4 py-2 text-xs font-semibold text-sky-900 transition hover:bg-white"
+                              className="rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-ink-soft transition hover:bg-tint"
                             >
                               {resetTargetId === item.id ? "收起" : "重置密码"}
                             </button>
                           ) : (
-                            <span className="text-xs text-sky-900/50">演示模式不可用</span>
+                            <span className="text-xs text-ink-faint">演示模式不可用</span>
                           )}
                         </td>
                       </tr>
                       {resetTargetId === item.id && !item.isReservedAdmin && mode === "database" ? (
-                        <tr className="border-t border-sky-100/80 bg-sky-50/50">
+                        <tr className="border-t border-line bg-tint">
                           <td colSpan={5} className="px-5 py-4">
                             <form onSubmit={(event) => void submitResetPassword(event, item)} className="grid gap-3">
-                              <p className="text-sm font-semibold text-sky-950">
+                              <p className="text-sm font-semibold text-ink">
                                 为「{item.displayName}（{item.username}）」设置新密码
                               </p>
                               <div className="grid gap-3 sm:grid-cols-2">
@@ -727,7 +727,7 @@ export function AdminDashboard() {
                                   value={resetNewPassword}
                                   onChange={(event) => setResetNewPassword(event.target.value)}
                                   placeholder="新密码（至少 8 位）"
-                                  className="glass-input h-11 rounded-2xl px-4 text-sm"
+                                  className="field h-11 rounded-box px-4 text-sm"
                                 />
                                 <input
                                   type="password"
@@ -735,24 +735,24 @@ export function AdminDashboard() {
                                   value={resetConfirmPassword}
                                   onChange={(event) => setResetConfirmPassword(event.target.value)}
                                   placeholder="再次输入新密码"
-                                  className="glass-input h-11 rounded-2xl px-4 text-sm"
+                                  className="field h-11 rounded-box px-4 text-sm"
                                 />
                               </div>
                               {resetError ? (
-                                <p className="text-sm font-semibold text-rose-600">{resetError}</p>
+                                <p className="text-sm font-semibold text-bad">{resetError}</p>
                               ) : null}
                               <div className="flex flex-wrap gap-2">
                                 <button
                                   type="submit"
                                   disabled={resetPending}
-                                  className="rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-60"
+                                  className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-on-primary transition hover:bg-primary-strong disabled:cursor-not-allowed disabled:opacity-60"
                                 >
                                   {resetPending ? "正在重置..." : "确认重置"}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={cancelResetPassword}
-                                  className="rounded-full border border-sky-200 bg-white/70 px-5 py-2 text-sm font-semibold text-sky-900 transition hover:bg-white"
+                                  className="rounded-full border border-line bg-card px-5 py-2 text-sm font-semibold text-ink-soft transition hover:bg-tint"
                                 >
                                   取消
                                 </button>
@@ -772,21 +772,21 @@ export function AdminDashboard() {
         </GlassPanel>
 
         <GlassPanel id="server-content" className="p-6">
-          <ImageSquare size={28} className="text-starlight-pink" />
-          <h2 className="mt-4 text-2xl font-bold text-sky-950">服务器展示内容入口</h2>
-          <p className="mt-3 text-sm leading-7 text-sky-900/66">
+          <ImageSquare size={28} className="text-pink" />
+          <h2 className="mt-4 text-2xl font-bold text-ink">服务器展示内容入口</h2>
+          <p className="mt-3 text-sm leading-7 text-ink-soft">
             当前相册与地图内容沿用现有数据，不调整数据库结构。可以从这里进入对应页面检查展示效果。
           </p>
           <div className="mt-6 grid gap-3">
             <Link
               href="/server/gallery"
-              className="rounded-2xl border border-sky-200/70 bg-white/70 p-4 font-semibold text-sky-950 transition hover:bg-white"
+              className="rounded-box border border-line bg-card p-4 font-semibold text-ink transition hover:bg-tint"
             >
               服务器相册：{overview.counts.galleryItems} 项
             </Link>
             <Link
               href="/server/maps"
-              className="rounded-2xl border border-sky-200/70 bg-white/70 p-4 font-semibold text-sky-950 transition hover:bg-white"
+              className="rounded-box border border-line bg-card p-4 font-semibold text-ink transition hover:bg-tint"
             >
               地图档案入口
             </Link>
@@ -811,18 +811,18 @@ function PanelHeader({
   placeholder: string;
 }) {
   return (
-    <div className="grid gap-4 border-b border-sky-100 p-5 lg:grid-cols-[1fr_320px] lg:items-center">
+    <div className="grid gap-4 border-b border-line p-5 lg:grid-cols-[1fr_320px] lg:items-center">
       <div>
-        <h2 className="text-2xl font-bold text-sky-950">{title}</h2>
-        <p className="mt-2 text-sm leading-7 text-sky-900/62">{description}</p>
+        <h2 className="text-2xl font-bold text-ink">{title}</h2>
+        <p className="mt-2 text-sm leading-7 text-ink-soft">{description}</p>
       </div>
       <label className="relative">
-        <MagnifyingGlass size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sky-700/70" />
+        <MagnifyingGlass size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-primary" />
         <input
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder={placeholder}
-          className="glass-input h-12 w-full rounded-full pl-11 pr-4 text-sm"
+          className="field h-12 w-full rounded-full pl-11 pr-4 text-sm"
         />
       </label>
     </div>
@@ -831,7 +831,7 @@ function PanelHeader({
 
 function EmptyRow({ colSpan, text }: { colSpan: number; text: string }) {
   return (
-    <tr className="border-t border-sky-100/80 text-sky-900/54">
+    <tr className="border-t border-line text-ink-faint">
       <td className="px-5 py-6 text-center" colSpan={colSpan}>
         {text}
       </td>

@@ -1,18 +1,7 @@
-import type { CSSProperties, PropsWithChildren } from "react";
+import type { PropsWithChildren } from "react";
 import { cn } from "@/lib/utils";
 
-type MotionSectionProps = PropsWithChildren<{
-  className?: string;
-  delay?: number;
-}>;
-
-export function MotionSection({ children, className, delay = 0 }: MotionSectionProps) {
-  return (
-    <section
-      className={cn("reveal-on-scroll", className)}
-      style={delay ? ({ animationDelay: `${delay}s` } as CSSProperties) : undefined}
-    >
-      {children}
-    </section>
-  );
+/** 滚动进入视口时浮现，由 CSS view() 时间线驱动，不占主线程。 */
+export function MotionSection({ children, className }: PropsWithChildren<{ className?: string }>) {
+  return <section className={cn("reveal", className)}>{children}</section>;
 }
