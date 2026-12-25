@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight } from "@/components/ui/icons";
 import { useRef } from "react";
 import type { ServerGalleryItem } from "@/lib/data/types";
 

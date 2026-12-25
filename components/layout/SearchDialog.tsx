@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { FileText, FolderOpen, MagnifyingGlass, MapTrifold, UsersThree, X } from "@phosphor-icons/react";
+import { FileText, FolderOpen, MagnifyingGlass, MapTrifold, UsersThree, X } from "@/components/ui/icons";
 import { announcements } from "@/lib/data/announcements";
 import { communityPosts } from "@/lib/data/community";
 import { resources } from "@/lib/data/resources";

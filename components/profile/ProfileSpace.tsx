@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookmarkSimple, Eye, LockSimple, PaperPlaneTilt, ShieldCheck, UserCircle } from "@phosphor-icons/react";
+import { BookmarkSimple, Eye, LockSimple, PaperPlaneTilt, ShieldCheck, UserCircle } from "@/components/ui/icons";
 import { ActionButton } from "@/components/ActionButton";
 import { useMockSession } from "@/components/auth/useMockSession";
 import { GlassPanel } from "@/components/layout/GlassPanel";

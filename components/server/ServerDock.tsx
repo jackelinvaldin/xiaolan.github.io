@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Gift, Question, Ranking } from "@phosphor-icons/react";
+import { ArrowUp, Gift, Question, Ranking } from "@/components/ui/icons";
 import { IntentLink } from "@/components/ui/IntentLink";
 
 const actions = [

@@ -28,6 +28,8 @@ export default function WordsPage() {
             </>
           }
           title="背单词"
+          icon="book"
+          morph="words-title"
         >
           颉斌斌阅读 880 高频词，按 7 天计划拆好：翻卡自测、标记记住 / 模糊 / 没记住，薄弱词自动排队回炉。
           登录后进度同步保存、永不丢失，还能和大家一起冲排行榜。

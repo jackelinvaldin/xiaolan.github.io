@@ -12,7 +12,7 @@ export default function ResourcesPage() {
   return (
     <main className="px-4 pb-24 pt-32">
       <div className="mx-auto max-w-7xl">
-        <PageHeading label="RESOURCES" title="我的资源">
+        <PageHeading label="RESOURCES" title="我的资源" icon="gift">
           我做的开源工具都放在这里，可以查看源码，也可以直接下载。
         </PageHeading>
         <div className="mt-10 grid gap-6">

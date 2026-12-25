@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import { CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight } from "@/components/ui/icons";
 import { useAutoplay } from "@/components/ui/useAutoplay";
 import type { ServerGalleryItem } from "@/lib/data/types";
 import { cn } from "@/lib/utils";

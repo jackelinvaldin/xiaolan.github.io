@@ -14,7 +14,7 @@ export default async function CommunityPage() {
   return (
     <main className="px-4 pb-24 pt-32">
       <section className="mx-auto max-w-7xl">
-        <PageHeading label="COMMUNITY" title="社区发言区">
+        <PageHeading label="COMMUNITY" title="社区发言区" icon="chat">
           游客可以浏览公开留言。登录成员可以发言、点赞和回复，管理员可以管理社区内容。
         </PageHeading>
         <div className="mt-10">

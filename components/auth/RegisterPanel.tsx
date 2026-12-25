@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { UserPlus } from "@phosphor-icons/react";
+import { UserPlus } from "@/components/ui/icons";
 import { GlassPanel } from "@/components/layout/GlassPanel";
+import { HopText } from "@/components/ui/HopText";
 
 export function RegisterPanel() {
   const router = useRouter();
@@ -46,7 +47,9 @@ export function RegisterPanel() {
       <div className="flex items-center gap-3">
         <UserPlus size={28} className="text-primary" />
         <div>
-          <h1 className="text-3xl font-bold md:text-4xl">注册成员</h1>
+          <h1 aria-label="注册成员" className="w-fit text-3xl font-bold md:text-4xl">
+            <HopText text="注册成员" icon="flower" />
+          </h1>
           <p className="mt-2 text-sm text-ink-soft">注册账号会成为普通成员。管理员账号不开放注册。</p>
         </div>
       </div>

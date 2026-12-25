@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   Trash,
   UsersThree
-} from "@phosphor-icons/react";
+} from "@/components/ui/icons";
 import { ActionButton } from "@/components/ActionButton";
 import { useMockSession } from "@/components/auth/useMockSession";
 import { GlassPanel } from "@/components/layout/GlassPanel";

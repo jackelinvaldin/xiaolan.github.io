@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 2678400
   },
   experimental: {
+    // 页面切换使用浏览器原生的 View Transition，不支持的浏览器直接切换
+    viewTransition: true,
     optimizePackageImports: ["@phosphor-icons/react"]
   }
 };

@@ -12,10 +12,11 @@ import {
   Sparkle,
   Star,
   Trophy
-} from "@phosphor-icons/react";
+} from "@/components/ui/icons";
 import { PLAN, TOTAL_WORDS, WORDS, dayOf, pageOf, type WordEntry } from "@/lib/data/words";
 import { parseResumeState, type ResumeState } from "@/lib/words-resume";
 import { useMockSession } from "@/components/auth/useMockSession";
+import { SpeakButton } from "@/components/reader/SpeakButton";
 import { cn } from "@/lib/utils";
 
 type Status = "known" | "fuzzy" | "unknown";
@@ -871,6 +872,7 @@ export function WordsModule() {
                     role="button"
                     tabIndex={0}
                     aria-label="点击翻卡"
+                    data-sfx="flip"
                     onClick={() => setFlipped((v) => !v)}
                     onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setFlipped((v) => !v); } }}
                     className="relative h-72 w-full cursor-pointer select-none transition-transform duration-500 ease-soft [transform-style:preserve-3d]"
@@ -880,11 +882,13 @@ export function WordsModule() {
                       <button
                         type="button"
                         aria-label="收藏"
+                        data-sfx="star"
                         onClick={(e) => { e.stopPropagation(); toggleFav(current.n); }}
                         className={cn("absolute right-5 top-5 grid size-10 place-items-center rounded-full transition active:scale-90", currentRow?.favourite ? "bg-pink-tint text-pink" : "bg-card text-ink-faint hover:text-pink")}
                       >
                         <Star size={19} weight={currentRow?.favourite ? "fill" : "regular"} />
                       </button>
+                      {mode === "en2zh" ? <SpeakButton word={current.word} className="absolute right-[4.25rem] top-5" /> : null}
                       <span className="absolute left-5 top-5 rounded-full bg-card px-2.5 py-1 text-xs text-ink-soft">#{current.n} · 第{pageOf(current.n)}页 · Day {dayOf(current.n)}</span>
                       {currentRow?.status ? <span className={cn("absolute left-5 top-14 rounded-full px-3 py-1 text-xs font-bold", STATUS_META[currentRow.status].chip)}>已标记：{STATUS_META[currentRow.status].label} · 复习 {currentRow.reviewCount} 次</span> : null}
                       {mode === "en2zh" ? (
@@ -897,6 +901,7 @@ export function WordsModule() {
                       <span className="absolute bottom-5 text-xs text-ink-faint">点击卡片或按空格翻面</span>
                     </div>
                     <div className="absolute inset-0 overflow-y-auto rounded-card border border-pink/30 bg-pink-tint p-8 [backface-visibility:hidden] [transform:rotateY(180deg)]">
+                      <SpeakButton word={current.word} className="absolute right-5 top-5" />
                       <p className="text-2xl font-bold text-ink">{current.word}</p>
                       <div className="mt-3 space-y-1.5 text-base leading-7 text-ink-soft">
                         {current.meaning.split("\n").map((line, i) => (<p key={i}>{line}</p>))}
@@ -908,7 +913,7 @@ export function WordsModule() {
 
                 <div className="mt-6 grid grid-cols-3 gap-3">
                   {(["unknown", "fuzzy", "known"] as Status[]).map((s) => (
-                    <button key={s} type="button" onClick={() => mark(s)} className={cn("rounded-box border py-4 font-bold transition-[transform,border-color] duration-150 active:scale-95", STATUS_META[s].btn)}>
+                    <button key={s} type="button" data-sfx={s} onClick={() => mark(s)} className={cn("rounded-box border py-4 font-bold transition-[transform,border-color] duration-150 active:scale-95", STATUS_META[s].btn)}>
                       {STATUS_META[s].label}
                       <kbd aria-hidden="true" className="ml-2 hidden font-sans text-xs font-medium opacity-70 lg:inline">{STATUS_META[s].key}</kbd>
                     </button>

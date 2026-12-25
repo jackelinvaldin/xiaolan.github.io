@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { SignIn } from "@phosphor-icons/react";
+import { SignIn } from "@/components/ui/icons";
 import { GlassPanel } from "@/components/layout/GlassPanel";
 import type { UserRole } from "@/lib/data/types";
+import { HopText } from "@/components/ui/HopText";
 
 export function LoginPanel() {
   const router = useRouter();
@@ -46,7 +47,9 @@ export function LoginPanel() {
       <div className="flex items-center gap-3">
         <SignIn size={28} className="text-primary" />
         <div>
-          <h1 className="text-3xl font-bold md:text-4xl">登录</h1>
+          <h1 aria-label="登录" className="w-fit text-3xl font-bold md:text-4xl">
+            <HopText text="登录" icon="moon" />
+          </h1>
           <p className="mt-2 text-sm text-ink-soft">成员登录后可以留言和发布动态，管理员可以发布公告。</p>
         </div>
       </div>
