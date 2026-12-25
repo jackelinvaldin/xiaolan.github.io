@@ -1,54 +1,45 @@
 import Link from "next/link";
-import { MegaphoneSimple } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, PushPinSimple } from "@phosphor-icons/react/dist/ssr";
 import { announcementTypeLabels } from "@/lib/data/announcements";
 import type { Announcement } from "@/lib/data/types";
+import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function AnnouncementCard({
   announcement,
-  compact = false
+  compact = false,
+  featured = false
 }: {
   announcement: Announcement;
   compact?: boolean;
+  featured?: boolean;
 }) {
-  const date = formatDate(announcement.publishedAt);
-
   return (
-    <article
-      className={cn(
-        "surface-card hover-flip-card group rounded-[28px] p-5 transition duration-300 hover:-translate-y-1 hover:border-starlight-pink/45",
-        announcement.pinned && "soft-glow"
-      )}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <span className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs text-sky-800">
-          <MegaphoneSimple size={14} />
-          {announcementTypeLabels[announcement.type]}
-        </span>
-        <time className="text-xs text-sky-900/50" dateTime={announcement.publishedAt}>
-          {date}
+    <article className={cn("panel panel-hover flex flex-col p-6", featured && "md:p-9")}>
+      <div className="flex items-center gap-3 text-sm">
+        <span className="font-bold text-primary">{announcementTypeLabels[announcement.type]}</span>
+        <time className="text-ink-faint" dateTime={announcement.publishedAt}>
+          {formatDate(announcement.publishedAt)}
         </time>
+        {announcement.pinned ? (
+          <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-pink-tint px-2.5 py-1 text-xs font-bold text-pink">
+            <PushPinSimple size={12} weight="fill" />
+            置顶
+          </span>
+        ) : null}
       </div>
-      <h3 className="mt-4 text-xl font-bold leading-tight text-sky-950">{announcement.title}</h3>
-      <p className={cn("mt-3 text-sm leading-7 text-sky-900/68", compact && "line-clamp-2")}>
+      <h3 className={cn("mt-4 font-bold leading-snug", featured ? "text-2xl md:text-4xl" : "text-xl")}>
+        {/* 整张卡片都可点 */}
+        <Link href={`/announcements/${announcement.id}`} className="after:absolute after:inset-0 after:rounded-card">
+          {announcement.title}
+        </Link>
+      </h3>
+      <p className={cn("mt-3 leading-7 text-ink-soft", featured ? "text-base" : "text-sm", compact && !featured && "line-clamp-2")}>
         {announcement.summary}
       </p>
-      <Link
-        href={`/announcements/${announcement.id}`}
-        className="mt-5 inline-flex rounded-full border border-sky-200 bg-white/70 px-4 py-2 text-sm font-semibold text-sky-950 transition hover:border-sky-300 hover:bg-white"
-      >
-        查看详情
-      </Link>
+      <span className="mt-auto inline-flex items-center gap-1.5 pt-6 text-sm font-bold text-primary">
+        查看详情 <ArrowRight size={15} />
+      </span>
     </article>
   );
-}
-
-function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("zh-CN", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  });
 }

@@ -1,19 +1,19 @@
-import type { Metadata } from "next";
-import { Noto_Sans_SC } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Outfit } from "next/font/google";
 import "./globals.css";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { PageTransition } from "@/components/layout/PageTransition";
-import { SnowfallEffect } from "@/components/layout/SnowfallEffect";
-import { PointerGlow } from "@/components/PointerGlow";
+import { prefsBootScript } from "@/components/layout/prefs";
+import { SkyEffects } from "@/components/effects/SkyEffects";
 import { siteName } from "@/lib/data/site";
 
 const siteDescription = "蓝水警尘梦，夜吟开草堂";
 
-const notoSans = Noto_Sans_SC({
+// 只加载一个拉丁可变字体（约 30 KB）；中文使用系统字体，不再下载上百个字体分片
+const latin = Outfit({
   subsets: ["latin"],
-  weight: ["400", "500", "700", "900"],
-  variable: "--font-noto-sans",
+  variable: "--font-latin",
   display: "swap"
 });
 
@@ -44,15 +44,25 @@ export const metadata: Metadata = {
   }
 };
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#cfe4fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a1230" }
+  ]
+};
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN" className={notoSans.variable}>
+    <html lang="zh-CN" className={latin.variable} data-theme="day" data-fx="on" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: prefsBootScript }} />
+      </head>
       <body className="font-sans antialiased">
-        <SnowfallEffect />
-        <PointerGlow />
+        <div className="sky" aria-hidden="true" />
         <SiteHeader />
         <PageTransition>{children}</PageTransition>
         <SiteFooter />
+        <SkyEffects />
       </body>
     </html>
   );

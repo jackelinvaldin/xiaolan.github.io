@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { WordsModule } from "@/components/words/WordsModule";
 
 export const metadata: Metadata = {
@@ -12,18 +13,14 @@ export const metadata: Metadata = {
   }
 };
 
-export const dynamic = "force-dynamic";
-
 export default function WordsPage() {
   return (
     <main className="px-4 pb-24 pt-32">
       <section className="mx-auto max-w-7xl">
-        <p className="text-sm font-semibold tracking-[0.2em] text-dream-blue/82">VOCABULARY · 880 高频词</p>
-        <h1 className="mt-5 text-5xl font-black tracking-[-0.02em] text-sky-950 md:text-7xl">背单词</h1>
-        <p className="mt-6 max-w-2xl text-lg leading-8 text-sky-900/68">
+        <PageHeading label="VOCABULARY" title="背单词">
           颉斌斌阅读 880 高频词，按 7 天计划拆好：翻卡自测、标记记住 / 模糊 / 没记住，薄弱词自动排队回炉。
           登录后进度同步保存、永不丢失，还能和大家一起冲排行榜。
-        </p>
+        </PageHeading>
         <div className="mt-10">
           <WordsModule />
         </div>

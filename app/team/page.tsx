@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Crown, ShieldCheck, Sparkle, Strategy } from "@phosphor-icons/react/dist/ssr";
-import { GlassPanel } from "@/components/layout/GlassPanel";
 import { MotionSection } from "@/components/MotionSection";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { teamIntro, teamMembers } from "@/lib/data/team";
 
 const icons = [Strategy, ShieldCheck, Sparkle, Crown];
@@ -13,53 +13,43 @@ export const metadata = {
 export default function TeamPage() {
   return (
     <main className="px-4 pb-24 pt-32">
-      <section className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-        <div>
-          <p className="text-sm font-semibold tracking-[0.2em] text-dream-blue/82">TEAM</p>
-          <h1 className="mt-5 text-5xl font-black leading-[1.05] tracking-[-0.02em] md:text-7xl">
-            琢光绮梦团队
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-9 text-sky-900/68">{teamIntro}</p>
-        </div>
-        <GlassPanel className="overflow-hidden p-3">
-          <div className="relative min-h-[460px] overflow-hidden rounded-[24px]">
+      <section className="mx-auto max-w-7xl">
+        <PageHeading label="TEAM" title="琢光绮梦团队" />
+        <div className="mt-10 grid gap-8 lg:grid-cols-[1.5fr_1fr] lg:items-end lg:gap-12">
+          <div className="relative aspect-video overflow-hidden rounded-card shadow-lift">
             <Image
               src="/images/server/group-main-gate.jpg"
               alt="琢光绮梦团队合影"
               fill
               priority
-              decoding="async"
-              sizes="(max-width: 1024px) 100vw, 48vw"
+              sizes="(max-width: 1024px) 100vw, 760px"
               className="object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#07101f]/86 to-transparent" />
           </div>
-        </GlassPanel>
+          <p className="text-lg leading-9 text-ink-soft">{teamIntro}</p>
+        </div>
       </section>
 
-      <MotionSection className="mx-auto mt-20 max-w-7xl">
-        <div className="grid gap-4 md:grid-cols-2">
-          {teamMembers.map((member, index) => {
-            const Icon = icons[index];
-            return (
-              <GlassPanel key={member.id} className="p-7">
-                <div className="flex items-start gap-5">
-                  <div
-                    className="grid size-14 shrink-0 place-items-center rounded-[20px] text-[#07101f]"
-                    style={{ background: member.accent }}
-                  >
-                    <Icon size={24} weight="fill" />
-                  </div>
-                  <div>
-                    <h2 className="text-3xl font-black">{member.formalName}</h2>
-                    <p className="mt-4 text-lg font-semibold text-dream-blue">{member.role}</p>
-                    <p className="mt-3 text-sm leading-7 text-sky-900/66">{member.description}</p>
-                  </div>
+      <MotionSection className="mx-auto mt-20 grid max-w-7xl gap-4 md:grid-cols-2">
+        {teamMembers.map((member, index) => {
+          const Icon = icons[index % icons.length];
+          return (
+            <article key={member.id} className="panel panel-hover flex items-start gap-5 p-7">
+              {member.avatarUrl ? (
+                <Image src={member.avatarUrl} alt={`${member.displayName}头像`} width={72} height={72} className="size-[72px] shrink-0 rounded-box object-cover" />
+              ) : (
+                <div className="grid size-[72px] shrink-0 place-items-center rounded-box text-[#0d1a42]" style={{ background: member.accent }}>
+                  <Icon size={30} weight="fill" />
                 </div>
-              </GlassPanel>
-            );
-          })}
-        </div>
+              )}
+              <div>
+                <h2 className="text-2xl font-bold">{member.formalName}</h2>
+                <p className="mt-1 font-medium text-primary">{member.role}</p>
+                <p className="mt-3 text-sm leading-7 text-ink-soft">{member.description}</p>
+              </div>
+            </article>
+          );
+        })}
       </MotionSection>
     </main>
   );

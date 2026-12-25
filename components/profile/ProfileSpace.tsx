@@ -9,6 +9,7 @@ import { useMockSession } from "@/components/auth/useMockSession";
 import { GlassPanel } from "@/components/layout/GlassPanel";
 import { canAccessAdmin, canAccessProfile, roleLabels } from "@/lib/auth";
 import type { ProfilePost, Visibility } from "@/lib/data/types";
+import { formatDateTime } from "@/lib/format";
 
 export function ProfileSpace({ initialPosts }: { initialPosts: ProfilePost[] }) {
   const router = useRouter();
@@ -54,9 +55,9 @@ export function ProfileSpace({ initialPosts }: { initialPosts: ProfilePost[] }) 
   if (!canAccessProfile(role)) {
     return (
       <GlassPanel className="mx-auto max-w-3xl p-8">
-        <UserCircle size={36} className="text-dream-blue" />
-        <h1 className="mt-5 text-4xl font-black">请先登录</h1>
-        <p className="mt-4 text-base leading-8 text-sky-900/68">
+        <UserCircle size={36} className="text-primary" />
+        <h1 className="mt-5 text-4xl font-bold">请先登录</h1>
+        <p className="mt-4 text-base leading-8 text-ink-soft">
           登录后可以进入个人空间，发布动态、收藏内容并管理自己的主页。
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
@@ -94,17 +95,6 @@ export function ProfileSpace({ initialPosts }: { initialPosts: ProfilePost[] }) 
     }
   }
 
-  function formatDate(value: string) {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
-    return date.toLocaleString("zh-CN", {
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit"
-    });
-  }
-
   function openAdmin() {
     if (canAccessAdmin(role)) {
       router.push("/admin");
@@ -126,24 +116,23 @@ export function ProfileSpace({ initialPosts }: { initialPosts: ProfilePost[] }) 
               sizes="(max-width: 1024px) 100vw, 42vw"
               className="object-cover object-center"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#07101f]/88 to-transparent" />
           </div>
           <div className="p-6">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-              <div className="grid size-24 shrink-0 place-items-center rounded-[28px] border border-white/80 bg-[linear-gradient(135deg,#82c7ff,#ff9fe6)] text-[#07101f] shadow-[0_18px_44px_rgba(82,145,198,0.2)]">
+              <div className="grid size-24 shrink-0 place-items-center rounded-card border border-line bg-primary text-on-primary">
                 <UserCircle size={52} weight="fill" />
               </div>
               <div className="min-w-0 flex-1">
-                <h1 className="text-4xl font-black">{displayName}</h1>
-                <p className="mt-2 text-sm text-dream-blue">{roleLabels[role]}</p>
-                <p className="mt-4 text-sm leading-7 text-sky-900/64">
+                <h1 className="text-4xl font-bold">{displayName}</h1>
+                <p className="mt-2 text-sm text-primary">{roleLabels[role]}</p>
+                <p className="mt-4 text-sm leading-7 text-ink-soft">
                   这里会收纳个人动态、收藏内容、服务器记录和建筑作品。
                 </p>
                 <div className="mt-5 flex flex-wrap gap-3">
                   <button
                     type="button"
                     onClick={openAdmin}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-full border border-sky-200/70 bg-white/72 px-4 text-sm font-semibold text-sky-950 shadow-[0_12px_28px_rgba(82,145,198,0.12)] transition hover:bg-white active:scale-[0.985]"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-semibold text-ink transition hover:bg-tint active:scale-[0.985]"
                   >
                     <ShieldCheck size={17} />
                     管理员管理
@@ -151,13 +140,13 @@ export function ProfileSpace({ initialPosts }: { initialPosts: ProfilePost[] }) 
                   <button
                     type="button"
                     onClick={logout}
-                    className="rounded-full border border-sky-200/70 bg-white/64 px-4 py-2 text-sm font-semibold text-sky-900 transition hover:bg-white"
+                    className="rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink-soft transition hover:bg-tint"
                   >
                     退出登录
                   </button>
                 </div>
                 {adminNotice ? (
-                  <p className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+                  <p className="mt-4 rounded-box border border-bad/30 bg-bad-tint px-4 py-3 text-sm font-semibold text-bad">
                     {adminNotice}
                   </p>
                 ) : null}
@@ -168,13 +157,13 @@ export function ProfileSpace({ initialPosts }: { initialPosts: ProfilePost[] }) 
 
         <GlassPanel className="p-6">
           <div className="flex items-center gap-3">
-            <BookmarkSimple size={24} className="text-starlight-pink" />
+            <BookmarkSimple size={24} className="text-pink" />
             <h2 className="text-2xl font-bold">我的收藏</h2>
           </div>
-          <div className="mt-5 grid gap-3 text-sm text-sky-900/66">
-            <span className="rounded-2xl border border-sky-200/60 bg-white/64 p-4">星环之境地图档案</span>
-            <span className="rounded-2xl border border-sky-200/60 bg-white/64 p-4">夏夜共建活动公告</span>
-            <span className="rounded-2xl border border-sky-200/60 bg-white/64 p-4">雪境原野巡礼路线</span>
+          <div className="mt-5 grid gap-3 text-sm text-ink-soft">
+            <span className="rounded-box border border-line bg-card p-4">星环之境地图档案</span>
+            <span className="rounded-box border border-line bg-card p-4">夏夜共建活动公告</span>
+            <span className="rounded-box border border-line bg-card p-4">雪境原野巡礼路线</span>
           </div>
         </GlassPanel>
       </div>
@@ -189,7 +178,7 @@ export function ProfileSpace({ initialPosts }: { initialPosts: ProfilePost[] }) 
                 value={content}
                 onChange={(event) => setContent(event.target.value)}
                 rows={4}
-                className="glass-input rounded-2xl px-4 py-3"
+                className="field rounded-box px-4 py-3"
               />
             </label>
             <label className="grid gap-2">
@@ -197,7 +186,7 @@ export function ProfileSpace({ initialPosts }: { initialPosts: ProfilePost[] }) 
               <select
                 value={visibility}
                 onChange={(event) => setVisibility(event.target.value as Visibility)}
-                className="glass-input glass-select h-12 rounded-2xl px-4"
+                className="field field-select h-12 rounded-box px-4"
               >
                 <option value="public">公开</option>
                 <option value="private">私密</option>
@@ -206,29 +195,29 @@ export function ProfileSpace({ initialPosts }: { initialPosts: ProfilePost[] }) 
             <button
               type="submit"
               disabled={pending}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[linear-gradient(135deg,#ff9fe6,#a78bfa_52%,#82c7ff)] px-5 font-bold text-[#07101f] transition disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-5 font-bold text-on-primary transition disabled:cursor-not-allowed disabled:opacity-60"
             >
               <PaperPlaneTilt size={18} weight="fill" />
               {pending ? "发布中..." : "发布动态"}
             </button>
-            {error ? <p className="text-sm text-starlight-pink">{error}</p> : null}
+            {error ? <p className="text-sm text-pink">{error}</p> : null}
           </form>
         </GlassPanel>
 
-        {loadingPosts ? <GlassPanel className="p-6 text-sky-900/64">正在读取动态...</GlassPanel> : null}
+        {loadingPosts ? <GlassPanel className="p-6 text-ink-soft">正在读取动态...</GlassPanel> : null}
 
         {posts.map((post) => (
-          <article key={post.id} className="surface-card hover-flip-card rounded-[28px] p-5">
-            <div className="flex items-center justify-between gap-3 text-sm text-sky-900/54">
-              <span>{formatDate(post.createdAt)}</span>
-              <span className="glass-chip inline-flex items-center gap-2 rounded-full px-3 py-1">
+          <article key={post.id} className="panel panel-hover rounded-card p-5">
+            <div className="flex items-center justify-between gap-3 text-sm text-ink-faint">
+              <span>{formatDateTime(post.createdAt)}</span>
+              <span className="chip inline-flex items-center gap-2 rounded-full px-3 py-1">
                 {post.visibility === "public" ? <Eye size={15} /> : <LockSimple size={15} />}
                 {post.visibility === "public" ? "公开" : "私密"}
               </span>
             </div>
-            <p className="mt-4 text-base leading-8 text-sky-900/72">{post.content}</p>
+            <p className="mt-4 text-base leading-8 text-ink-soft">{post.content}</p>
             {post.imageUrl ? (
-              <div className="relative mt-5 aspect-video overflow-hidden rounded-[22px]">
+              <div className="relative mt-5 aspect-video overflow-hidden rounded-card">
                 <Image
                   src={post.imageUrl}
                   alt="动态配图"
