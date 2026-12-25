@@ -15,7 +15,8 @@ const navItems = [
   { href: "/server", label: "服务器" },
   { href: "/community", label: "社区" },
   { href: "/announcements", label: "公告" },
-  { href: "/words", label: "背单词" },
+  { href: "/learn", label: "学习" },
+  { href: "/resources", label: "我的资源" },
   { href: "/profile", label: "个人空间" }
 ];
 
@@ -24,7 +25,12 @@ export function SiteHeader() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    // 背单词属于学习板块，网址仍是 /words
+    if (href === "/learn" && pathname.startsWith("/words")) return true;
+    return pathname.startsWith(href);
+  };
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-4">

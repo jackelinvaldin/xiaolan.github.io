@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { WordsModule } from "@/components/words/WordsModule";
 
@@ -17,7 +18,17 @@ export default function WordsPage() {
   return (
     <main className="px-4 pb-24 pt-32">
       <section className="mx-auto max-w-7xl">
-        <PageHeading label="VOCABULARY" title="背单词">
+        <PageHeading
+          label={
+            <>
+              <IntentLink href="/learn" className="text-primary hover:underline">
+                学习
+              </IntentLink>{" "}
+              / 背单词
+            </>
+          }
+          title="背单词"
+        >
           颉斌斌阅读 880 高频词，按 7 天计划拆好：翻卡自测、标记记住 / 模糊 / 没记住，薄弱词自动排队回炉。
           登录后进度同步保存、永不丢失，还能和大家一起冲排行榜。
         </PageHeading>

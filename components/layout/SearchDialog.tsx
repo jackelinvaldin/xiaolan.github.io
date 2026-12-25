@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { FileText, MagnifyingGlass, MapTrifold, UsersThree, X } from "@phosphor-icons/react";
+import { FileText, FolderOpen, MagnifyingGlass, MapTrifold, UsersThree, X } from "@phosphor-icons/react";
 import { announcements } from "@/lib/data/announcements";
 import { communityPosts } from "@/lib/data/community";
+import { resources } from "@/lib/data/resources";
 import { serverGallery } from "@/lib/data/server-gallery";
 import { teamMembers } from "@/lib/data/team";
 
@@ -14,12 +15,20 @@ const pageItems = [
   { title: "服务器专区", description: "服务器沉浸式展示", href: "/server", type: "页面" },
   { title: "社区发言区", description: "玩家留言、点赞和回复", href: "/community", type: "页面" },
   { title: "公告列表", description: "维护、活动和更新通知", href: "/announcements", type: "页面" },
+  { title: "学习", description: "880 高频词背诵计划", href: "/learn", type: "页面" },
   { title: "背单词", description: "颉斌斌阅读880高频词，7天背诵计划、翻卡自测、薄弱清仓与排行榜", href: "/words", type: "页面" },
+  { title: "我的资源", description: "开源工具的源码和下载", href: "/resources", type: "页面" },
   { title: "个人空间", description: "成员动态和收藏入口", href: "/profile", type: "页面" }
 ];
 
 const searchItems = [
   ...pageItems,
+  ...resources.map((item) => ({
+    title: item.title,
+    description: `${item.repo}，${item.description}`,
+    href: "/resources",
+    type: "我的资源"
+  })),
   ...announcements.map((item) => ({
     title: item.title,
     description: item.summary,
@@ -51,7 +60,8 @@ const icons = {
   公告: FileText,
   社区: MagnifyingGlass,
   服务器展示: MapTrifold,
-  成员: UsersThree
+  成员: UsersThree,
+  我的资源: FolderOpen
 };
 
 /** 搜索弹层，连同搜索数据一起按需加载。 */
@@ -66,7 +76,7 @@ export default function SearchDialog({ onClose }: { onClose: () => void }) {
   }, []);
 
   const results = useMemo(() => {
-    if (!keyword) return searchItems.slice(0, 8);
+    if (!keyword) return pageItems;
     return searchItems
       .filter((item) => `${item.title} ${item.description} ${item.type}`.toLowerCase().includes(keyword))
       .slice(0, 10);

@@ -6,7 +6,9 @@ const links = [
   { href: "/server", label: "服务器专区" },
   { href: "/server/gallery", label: "风景相册" },
   { href: "/community", label: "社区发言区" },
-  { href: "/announcements", label: "公告列表" }
+  { href: "/announcements", label: "公告列表" },
+  { href: "/learn", label: "学习" },
+  { href: "/resources", label: "我的资源" }
 ];
 
 export function SiteFooter() {

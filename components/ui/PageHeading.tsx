@@ -1,5 +1,5 @@
 /** 子页面统一的页头。 */
-export function PageHeading({ label, title, children }: { label: string; title: string; children?: React.ReactNode }) {
+export function PageHeading({ label, title, children }: { label: React.ReactNode; title: string; children?: React.ReactNode }) {
   return (
     <>
       <p className="text-sm font-medium tracking-[0.16em] text-ink-faint">{label}</p>
