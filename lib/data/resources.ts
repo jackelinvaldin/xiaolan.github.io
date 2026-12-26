@@ -14,6 +14,22 @@ export type Resource = {
 /** 「我的资源」页。新增资源时在数组里加一项，截图放到 public/images/resources。 */
 export const resources: Resource[] = [
   {
+    id: "xianying",
+    title: "显影",
+    repo: "Xianying",
+    description:
+      "把 HTML 或 SVG 动画逐帧导出为 MP4、GIF 或 PNG 序列。做课件时，可以只截取一章，加上自己的讲解，再把视频放进 PPT。",
+    platforms: "Windows 10 / 11 x64，需 Edge 或 Chrome",
+    repoUrl: "https://github.com/jackelinvaldin/Xianying",
+    downloadUrl: "https://github.com/jackelinvaldin/Xianying/releases/latest/download/Xianying-Setup-x64.exe",
+    image: {
+      src: "/images/resources/xianying.jpg",
+      alt: "显影正在预览《星海航行》，下方是章节和时间轴，右侧可设置导出格式与帧率",
+      width: 1320,
+      height: 850
+    }
+  },
+  {
     id: "file-fingerprint",
     title: "文件指纹",
     repo: "FileFingerprint",
