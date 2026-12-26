@@ -1,4 +1,4 @@
-import { DiscordLogo, GithubLogo, MapTrifold } from "@phosphor-icons/react/dist/ssr";
+import { AirplaneTilt, DiscordLogo, GithubLogo, MapTrifold } from "@phosphor-icons/react/dist/ssr";
 import { siteName, siteNameEn } from "@/lib/data/site";
 import { IntentLink } from "@/components/ui/IntentLink";
 
@@ -42,6 +42,9 @@ export function SiteFooter() {
             <IntentLink href="/server/maps" aria-label="地图档案" title="地图档案" className="icon-btn">
               <MapTrifold size={22} />
             </IntentLink>
+            <a href="/travel/jeju" aria-label="旅游 · 济州岛 3D 地图" title="旅游 · 济州岛 3D 地图" className="icon-btn">
+              <AirplaneTilt size={22} />
+            </a>
           </div>
         </div>
       </div>

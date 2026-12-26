@@ -78,9 +78,14 @@ NEXT_PUBLIC_SITE_URL=https://你的域名
 - `/server` 服务器沉浸式三屏展示
 - `/server/gallery` 服务器相册
 - `/server/maps` 地图档案
+- `/travel/jeju` 济州岛冬日环岛 3D 地图
 - `/community` 社区发言区
 - `/announcements` 公告列表
 - `/profile` 我的个人空间
 - `/login` 登录
 - `/register` 注册
 - `/admin` 管理员后台
+
+## 更新济州岛地图
+
+页脚“连接”区的飞机图标打开站内独立页面。将 [jeju-winter-map](https://github.com/jackelinvaldin/jeju-winter-map) 仓库根目录构建好的 `index.html` 覆盖到 `public/travel/jeju.html`，随官网一起发布即可。地图资源都在该文件内，访客无需访问 GitHub。
