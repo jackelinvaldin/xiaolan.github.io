@@ -42,9 +42,9 @@ export function SiteFooter() {
             <IntentLink href="/server/maps" aria-label="地图档案" title="地图档案" className="icon-btn">
               <MapTrifold size={22} />
             </IntentLink>
-            <a href="/travel/jeju" aria-label="旅游 · 济州岛 3D 地图" title="旅游 · 济州岛 3D 地图" className="icon-btn">
+            <IntentLink href="/travel" aria-label="旅行沙盘" title="旅行沙盘 · 青甘小环线与济州岛" className="icon-btn">
               <AirplaneTilt size={22} />
-            </a>
+            </IntentLink>
           </div>
         </div>
       </div>

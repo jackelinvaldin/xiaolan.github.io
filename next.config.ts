@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   async rewrites() {
     return [
+      { source: "/travel/qinggan", destination: "/travel/qinggan.html" },
       { source: "/travel/jeju", destination: "/travel/jeju.html" },
       { source: "/favicon.ico", destination: "/icon.png" }
     ];
